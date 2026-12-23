@@ -57,9 +57,9 @@ final class ModeDialog extends Dialog {
         panel=host.col();
         panel.setPadding(host.dp(20),host.dp(20),host.dp(20),host.dp(16));
         scroll.addView(panel);
-        host.label(panel,defaults?"默认处理方式":adjusting?"确认指定规则":"指定应用规则",20,host.ink,true);
+        host.label(panel,defaults?host.getString(R.string.default_mode):adjusting?host.getString(R.string.confirm_rule):host.getString(R.string.rules),20,host.ink,true);
         if(defaults) {
-            TextView hint=host.label(panel,"未命中指定规则或白名单时生效",14,host.muted,false);
+            TextView hint=host.label(panel,host.getString(R.string.fallback_hint),14,host.muted,false);
             hint.setPadding(0,host.dp(6),0,host.dp(10));
         } else {
             LinearLayout summary=host.col();
@@ -67,31 +67,31 @@ final class ModeDialog extends Dialog {
             summary.setPadding(host.dp(12),host.dp(10),host.dp(12),host.dp(10));
             panel.addView(summary,new LinearLayout.LayoutParams(-1,-2));
             host.gap(summary,12);
-            host.label(summary,"来源  "+host.sourceNames(draft),14,host.ink,true);
-            host.gap(host.label(summary,"打开  "+host.targetNames(draft),14,host.ink,true),4);
+            host.label(summary,host.getString(R.string.source_label)+host.sourceNames(draft),14,host.ink,true);
+            host.gap(host.label(summary,host.getString(R.string.target_label)+host.targetNames(draft),14,host.ink,true),4);
             long existing=original.existing(draft);
             if(draft.dynamic()) {
-                host.gap(host.label(summary,"自动包含以后新装的应用，跳过应用打开自身。",13,host.muted,false),6);
+                host.gap(host.label(summary,host.getString(R.string.dynamic_summary),13,host.muted,false),6);
                 if(draft.allSources() && draft.allTargets())
-                    host.label(summary,"这条规则优先于白名单，适用于所有受管链接。",13,host.danger,true);
+                    host.label(summary,host.getString(R.string.dynamic_priority),13,host.danger,true);
                 if(adjusting && existing>(editing==null?0:editing.overlap(draft)))
-                    host.label(summary,"将更新其他规则中相同的选择，保留更具体的规则。",13,host.muted,false);
+                    host.label(summary,host.getString(R.string.overlap),13,host.muted,false);
             } else {
-                String stats=adjusting?"新增 "+(draft.count-existing)+" 个组合  ·  更新 "+existing+" 个"
-                        :"共 "+draft.count+" 个组合";
+                String stats=adjusting?host.getString(R.string.changes,draft.count-existing,existing)
+                        :host.getString(R.string.pair_count,draft.count);
                 host.gap(host.label(summary,stats,13,host.muted,false),6);
             }
             if(adjusting && editing!=null) {
                 long removed=editing.count-editing.overlap(draft);
                 if(removed>0) {
-                    String change=editing.dynamic()?"将替换原规则的动态范围"
-                            :draft.dynamic()?"将用动态范围替换原先逐项选择的 "+editing.count+" 个组合"
-                            :"从原规则移除 "+removed+" 个组合";
+                    String change=editing.dynamic()?host.getString(R.string.replace_dynamic)
+                            :draft.dynamic()?host.getString(R.string.replace_fixed,editing.count)
+                            :host.getString(R.string.removed,removed);
                     host.label(summary,change,13,host.muted,false);
                 }
             }
             if(adjusting && !draft.dynamic() && draft.count<(long)draft.sources.size()*draft.targets.size())
-                host.label(summary,"已跳过应用打开自身的组合",13,host.muted,false);
+                host.label(summary,host.getString(R.string.skipped),13,host.muted,false);
         }
 
         RadioGroup group=new RadioGroup(host);
@@ -120,19 +120,19 @@ final class ModeDialog extends Dialog {
         if(editing!=null && !adjusting) {
             LinearLayout edit=host.row(panel);
             host.gap(edit,6);
-            host.weight(host.button(edit,"调整应用",false,v->{
+            host.weight(host.button(edit,host.getString(R.string.edit_apps),false,v->{
                 if(!current())return;
                 dismiss();
                 host.pick(editing,AppPicker.RULE);
             }));
-            Button remove=host.button(edit,"删除规则",false,v->confirmRemoval());
+            Button remove=host.button(edit,host.getString(R.string.delete_rule),false,v->confirmRemoval());
             host.weight(remove);
             remove.setTextColor(host.danger);
         }
         LinearLayout footer=host.row(panel);
         host.gap(footer,14);
-        host.weight(host.button(footer,adjusting?"返回调整":"取消",false,v->dismiss()));
-        apply=host.button(footer,"保存",true,v->commit());
+        host.weight(host.button(footer,adjusting?host.getString(R.string.back_edit):host.getString(R.string.cancel),false,v->dismiss()));
+        apply=host.button(footer,host.getString(R.string.save),true,v->commit());
         host.weight(apply);
         group.setOnCheckedChangeListener((parent,id)->{
             for(int i=1;i<options.length;i++)if(options[i]!=null && options[i].getId()==id)chosen=i;
@@ -173,7 +173,7 @@ final class ModeDialog extends Dialog {
     }
     private boolean current() {
         if(host.app.busy || host.app.rules!=original) {
-            host.toast("规则状态有变化，请返回重新确认");
+            host.toast(host.getString(R.string.review_again));
             return false;
         }
         return true;
@@ -182,16 +182,16 @@ final class ModeDialog extends Dialog {
         if(!current())return;
         deleting=true;
         panel.removeAllViews();
-        host.label(panel,"删除这条规则？",20,host.ink,true);
+        host.label(panel,host.getString(R.string.delete_question),20,host.ink,true);
         host.gap(host.label(panel,host.sourceNames(editing)+" → "+host.targetNames(editing),
                 15,host.ink,false),12);
-        String hint=editing.dynamic()?"将移除这条动态规则，其余规则保持不变。"
-                :"将移除 "+editing.count+" 个组合，其余规则保持不变。";
+        String hint=editing.dynamic()?host.getString(R.string.delete_dynamic)
+                :host.getString(R.string.delete_pairs,editing.count);
         host.gap(host.label(panel,hint,14,host.muted,false),6);
         LinearLayout actions=host.row(panel);
         host.gap(actions,16);
-        host.weight(host.button(actions,"取消",false,v->dismiss()));
-        Button remove=host.button(actions,"确认删除",false,v->commit());
+        host.weight(host.button(actions,host.getString(R.string.cancel),false,v->dismiss()));
+        Button remove=host.button(actions,host.getString(R.string.delete_confirm),false,v->commit());
         host.weight(remove);
         remove.setTextColor(host.danger);
     }
@@ -209,7 +209,7 @@ final class ModeDialog extends Dialog {
             dismiss();
             if(saved!=null)saved.run();
         } catch(IllegalArgumentException error) {
-            host.toast("规则过多或内容无效，请减少选择后重试");
+            host.toast(host.getString(R.string.invalid_rule));
         }
     }
 }

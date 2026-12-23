@@ -96,6 +96,7 @@ final class Platform {
         b.putBinder("reply", reply);
         b.putLong("until", until);
         b.putString("from", label(from));
+        b.putString("sourcePkg", from);
         b.putString("to", label(to));
         b.putString("pkg", to);
         Intent prompt = new Intent().setClassName(APP, CONFIRM).putExtras(b)
@@ -135,13 +136,9 @@ final class Platform {
     }
     String label(String pkg) {
         switch (pkg) {
-            case Policy.STOCK: return "系统浏览器";
             case Policy.CHROME: return "Chrome";
             case Policy.EDGE: return "Microsoft Edge";
-            case "com.xunlei.downloadprovider": return "迅雷";
-            case "com.jingdong.app.mall": return "京东";
             case "com.hamondev.shevery": return "Shevery";
-            case APP: return "跳转管家";
             default:
                 try {
                     PackageManager pm = context.getPackageManager();

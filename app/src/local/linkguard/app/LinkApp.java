@@ -42,7 +42,7 @@ public final class LinkApp extends Application {
             desired=store.getBoolean("enabled",false);
         } catch(IllegalArgumentException broken) { rules=new Rules(); desired=false; }
         args=new SheveryPrivilege.UserServiceArgs(new ComponentName(this,"guard.Guard"))
-                .daemon(true).debuggable(false).version(3).processNameSuffix("linkguard").tag("linkguard");
+                .daemon(true).debuggable(false).version(4).processNameSuffix("linkguard").tag("linkguard");
         SheveryPrivilege.addBinderDeadListener(() -> disconnected("WAIT"));
         SheveryPrivilege.addBinderReceivedListenerSticky(() -> connect(false));
         SheveryPrivilege.addPermissionResultListener((code,result) -> {
@@ -165,25 +165,25 @@ public final class LinkApp extends Application {
         });
     }
     String description() {
-        if(busy) return "正在核对系统状态…";
+        if(busy) return getString(R.string.checking_state);
         if(running()) {
             String[] parts=state.split(" ");
-            return "本次服务已拦截 "+parts[1]+" 次，放行重试 "+parts[2]+" 次";
+            return getString(R.string.session_counts,parts[1],parts[2]);
         }
         switch(state) {
-            case "AUTH":return "通过 Shevery 授权后才能启动检查服务";
-            case "WAIT":return "先打开 Shevery，连接 ADB 服务后再重试";
-            case "CAP":return "请在 Shevery 授权管理中允许用户服务";
-            case "UID":return "当前仅支持 Shevery 的 ADB 模式";
-            case "OFF":return desired?"规则已保存，等待重新启用":"已暂停。开启后检查跨应用链接";
-            case "BUSY":return "启动检查接口已被其他工具占用";
-            case "LOST":return "启动检查接口已被替换，未自动抢回";
-            case "PROMPT":return "确认窗口未能打开，已停止拦截";
-            case "RELEASE":return "尚未确认启动检查接口已释放，请重试停止";
+            case "AUTH":return getString(R.string.authorize_hint);
+            case "WAIT":return getString(R.string.wait_hint);
+            case "CAP":return getString(R.string.cap_hint);
+            case "UID":return getString(R.string.uid_hint);
+            case "OFF":return desired?getString(R.string.saved):getString(R.string.paused_hint);
+            case "BUSY":return getString(R.string.busy);
+            case "LOST":return getString(R.string.lost);
+            case "PROMPT":return getString(R.string.prompt_error);
+            case "RELEASE":return getString(R.string.release_error);
             default:
                 if(state.startsWith("TOP_") || state.startsWith("TASK_OBSERVER_"))
-                    return "暂时无法识别前台应用。回到此页后请点重新应用";
-                return "服务状态待核对 · "+state;
+                    return getString(R.string.top_error);
+                return getString(R.string.unknown_state)+state;
         }
     }
 }

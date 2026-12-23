@@ -2,6 +2,8 @@
 package local.linkguard.app;
 
 import android.app.Activity;
+import android.app.LocaleManager;
+import android.os.LocaleList;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
@@ -19,6 +21,8 @@ import android.view.WindowInsetsController;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -28,7 +32,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -40,13 +43,15 @@ public final class Main extends Activity {
     TextView status, detail, method;
     TextView sourceSummary,targetSummary;
     int ink,muted,accent,paper,card,soft,line,buttonText,danger;
-    private final String[] groups={"系统浏览器","Microsoft Edge","Chrome","其他应用"};
+    private String[] groups;
     private final String[] ids={Rules.STOCK,Rules.EDGE,Rules.CHROME,null};
-    final String[] actions={"","每次询问","直接拦截","始终放行"};
+    String[] actions;
     private final Map<String,String> names=new HashMap<>();
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
+        groups=new String[]{getString(R.string.browser),"Microsoft Edge","Chrome"};
+        actions=new String[]{"",getString(R.string.ask),getString(R.string.block),getString(R.string.allow)};
         app=(LinkApp)getApplication();
         boolean dark=(getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
         ink=dark?0xfff1f5f4:0xff152d2a; muted=dark?0xffb6c6c2:0xff4b6560;
@@ -54,8 +59,8 @@ public final class Main extends Activity {
         card=dark?0xff1c2524:0xffffffff; soft=dark?0xff183731:0xffdff4ee;
         line=dark?0xff334340:0xffe4eeea; buttonText=dark?0xff0b352f:0xffffffff;
         danger=dark?0xfff99b95:0xffb3261e;
-        names.put(Rules.LEGACY_OTHERS,"其他应用（旧版分组）");
-        names.put(Rules.JD,"京东"); names.put(Rules.THUNDER,"迅雷");
+        names.put(Rules.LEGACY_OTHERS,getString(R.string.legacy));
+        names.put(Rules.JD,getString(R.string.jd)); names.put(Rules.THUNDER,getString(R.string.thunder));
         for(int i=0;i<3;i++) names.put(ids[i],groups[i]);
         ScrollView scroll=new ScrollView(this);
         scroll.setBackgroundColor(paper);
@@ -74,52 +79,82 @@ public final class Main extends Activity {
         LinearLayout head=row(root);
         ImageView logo=new ImageView(this); logo.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
         head.addView(logo,new LinearLayout.LayoutParams(dp(35),dp(35)));
-        TextView title=label(head,"跳转管家",24,ink,true); weight(title); title.setPadding(dp(10),0,0,0);
-        Button refresh=button(head,"刷新",false,v->app.connect(true)); refresh.setBackground(round(card,20));
+        TextView title=label(head,getString(R.string.app_name),24,ink,true); weight(title); title.setPadding(dp(10),0,0,0);
+        Button refresh=button(head,getString(R.string.refresh),false,v->app.connect(true)); refresh.setBackground(round(card,20));
         LinearLayout hero=block(soft,16);
-        status=label(hero,"核对中",21,ink,true);
+        status=label(hero,getString(R.string.checking),21,ink,true);
         detail=label(hero,"",14,muted,false); gap(detail,5);
         LinearLayout controls=row(hero); gap(controls,14);
-        master=button(controls,"开启拦截",true,v -> {
+        master=button(controls,getString(R.string.enable),true,v -> {
             if("AUTH".equals(app.state) || "WAIT".equals(app.state))app.authorize();
             else app.enable(!app.desired);
         }); weight(master);
-        retry=button(controls,"重新应用",false,v->app.enable(true));
-        section("全局默认");
+        retry=button(controls,getString(R.string.reapply),false,v->app.enable(true));
+        section(getString(R.string.global_default));
         LinearLayout settings=block(card,0);
         LinearLayout mode=row(settings);
-        weight(label(mode,"跨应用链接",16,ink,true));
+        weight(label(mode,getString(R.string.cross_app),16,ink,true));
         method=label(mode,"",15,accent,true);
         method.setPadding(dp(8),dp(11),0,dp(11));
         mode.setOnClickListener(v -> {if(!app.busy)ModeDialog.defaults(this);});
-        note("所有应用共用此设置。桌面、系统组件和应用内链接默认放行。");
-        section("白名单");
+        note(getString(R.string.default_hint));
+        section(getString(R.string.allowlists));
         LinearLayout allow=block(card,0);
-        sourceSummary=allowRow(allow,"来源白名单",AppPicker.SOURCE_ALLOW);
+        sourceSummary=allowRow(allow,getString(R.string.sources_allowed),AppPicker.SOURCE_ALLOW);
         divider(allow);
-        targetSummary=allowRow(allow,"目标白名单",AppPicker.TARGET_ALLOW);
-        note("从来源应用跳出，或打开目标应用时直接放行。指定应用规则优先。");
-        section("指定应用规则");
+        targetSummary=allowRow(allow,getString(R.string.targets_allowed),AppPicker.TARGET_ALLOW);
+        note(getString(R.string.allow_hint));
+        section(getString(R.string.rules));
         custom=block(card,0);
         ruleRows=col();
-        ruleSearch=new SearchBox(this,"按应用名或包名筛选规则",q->renderRules());
+        ruleSearch=new SearchBox(this,getString(R.string.filter_rules),q->renderRules());
         custom.addView(ruleSearch,new LinearLayout.LayoutParams(-1,-2));
         custom.addView(ruleRows,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout buttons=row(custom);gap(buttons,10);
-        Button addRule=button(buttons,"＋ 添加规则",false,v->pick(null,AppPicker.RULE));
+        Button addRule=button(buttons,getString(R.string.add_rule),false,v->pick(null,AppPicker.RULE));
         addRule.setBackground(round(soft,15));
         weight(addRule);
-        note("先匹配具体来源，再匹配具体目标。指定规则优先于白名单和全局默认。");
+        note(getString(R.string.rule_priority));
         LinearLayout info=block(card,18);
-        label(info,"如何放行",16,ink,true);
-        gap(label(info,"打开前先拦住。点「允许一次」后，15 秒内重新点同一链接。应用自动重试也会消耗许可。",14,muted,false),8);
-        gap(label(info,"系统不提供真实调用方，按前台应用判断。分屏、后台请求和无链接的直接启动可能误判或漏过。",14,muted,false),8);
-        gap(label(info,"规则仅保存在本机，不记录网址。重启后先连接 Shevery 并打开跳转管家，确认显示「正在拦截」。卸载前请先暂停。",14,muted,false),8);
-        Button test=button(info,"测试 Chrome 空白页",false,v->testLink());
+        label(info,getString(R.string.how_to),16,ink,true);
+        gap(label(info,getString(R.string.retry_hint),14,muted,false),8);
+        gap(label(info,getString(R.string.limits),14,muted,false),8);
+        gap(label(info,getString(R.string.privacy),14,muted,false),8);
+        Button test=button(info,getString(R.string.test_chrome),false,v->testLink());
         gap(test,14);
-        section("关于与更新");
+        section(getString(R.string.settings));
+        languageSetting(block(card,0));
+        section(getString(R.string.about));
         new UpdatePanel(this,block(card,0));
         render();
+    }
+    private void languageSetting(LinearLayout parent) {
+        LocaleManager manager=getSystemService(LocaleManager.class);
+        LocaleList override=manager.getApplicationLocales();
+        int selected=override.isEmpty()?0:"zh".equals(override.get(0).getLanguage())?1:2;
+        String[] labels={getString(R.string.automatic),"简体中文","English"};
+        String[] tags={"","zh-CN","en"};
+        label(parent,getString(R.string.language),16,ink,true);
+        RadioGroup options=new RadioGroup(this);
+        options.setOrientation(LinearLayout.VERTICAL);
+        parent.addView(options,new LinearLayout.LayoutParams(-1,-2));
+        for(int i=0;i<labels.length;i++) {
+            RadioButton choice=new RadioButton(this);
+            choice.setId(View.generateViewId());
+            choice.setText(labels[i]);
+            choice.setTextSize(15);
+            choice.setTextColor(ink);
+            choice.setButtonTintList(android.content.res.ColorStateList.valueOf(accent));
+            choice.setMinHeight(dp(48));
+            options.addView(choice,new RadioGroup.LayoutParams(-1,-2));
+            if(i==selected)options.check(choice.getId());
+        }
+        // Android persists the override and recreates the activity after a language change.
+        options.setOnCheckedChangeListener((group,id)->{
+            int index=group.indexOfChild(group.findViewById(id));
+            if(index>=0)
+                manager.setApplicationLocales(LocaleList.forLanguageTags(tags[index]));
+        });
     }
     @Override public void onResume() {
         super.onResume();
@@ -130,18 +165,18 @@ public final class Main extends Activity {
     @Override public void onPause() { app.refresh=null; super.onPause(); }
     private void render() {
         if(root==null || isFinishing())return;
-        String mode=app.running()?"正在拦截":app.busy?"正在连接":app.state.equals("AUTH")?"待授权"
-                :app.state.equals("WAIT")?"等待 Shevery":app.state.equals("OFF")?"已暂停":"需要检查";
+        String mode=app.running()?getString(R.string.active):app.busy?getString(R.string.connecting):app.state.equals("AUTH")?getString(R.string.needs_access)
+                :app.state.equals("WAIT")?getString(R.string.waiting):app.state.equals("OFF")?getString(R.string.paused):getString(R.string.attention);
         status.setText(mode);
         detail.setText(app.description());
-        master.setText(app.state.equals("AUTH")?"授权 Shevery":app.state.equals("WAIT")?"重新连接"
-                :app.desired?"暂停拦截":"开启拦截");
+        master.setText(app.state.equals("AUTH")?getString(R.string.authorize):app.state.equals("WAIT")?getString(R.string.reconnect)
+                :app.desired?getString(R.string.pause):getString(R.string.enable));
         master.setEnabled(!app.busy);master.setAlpha(app.busy?.65f:1f);
         retry.setVisibility(app.desired&&!app.running()&&!app.busy&&!app.state.equals("AUTH")
                 &&!app.state.equals("WAIT")?View.VISIBLE:View.GONE);
         method.setText(actions[app.rules.mode]+"  ›");
-        sourceSummary.setText(app.rules.whitelist(true).size()+" 个  ›");
-        targetSummary.setText(app.rules.whitelist(false).size()+" 个  ›");
+        sourceSummary.setText(getString(R.string.allow_count,app.rules.whitelist(true).size()));
+        targetSummary.setText(getString(R.string.allow_count,app.rules.whitelist(false).size()));
         renderRules();
     }
     private TextView allowRow(LinearLayout parent,String title,int kind) {
@@ -153,35 +188,35 @@ public final class Main extends Activity {
         return summary;
     }
     String sourceNames(Rules.Group group) {
-        return group.allSources()?AppChoices.Scope.SOURCE.label:shortNames(group.sources);
+        return group.allSources()?getString(R.string.all_sources):shortNames(group.sources);
     }
     String targetNames(Rules.Group group) {
-        return group.allTargets()?AppChoices.Scope.TARGET.label:shortNames(group.targets);
+        return group.allTargets()?getString(R.string.all_apps):shortNames(group.targets);
     }
     private String shortNames(Set<String> entries) {
         StringBuilder out=new StringBuilder();
         int count=0;
         for(String p:entries) {
             if(count==2)break;
-            if(count++>0)out.append("、");
+            if(count++>0)out.append(getString(R.string.separator));
             String label=name(p);
             int chars=label.codePointCount(0,label.length());
             out.append(chars>18?label.substring(0,label.offsetByCodePoints(0,17))+"…":label);
         }
-        if(entries.size()>2)out.append(" 等 ").append(entries.size()).append(" 个");
+        if(entries.size()>2)out.append(getString(R.string.total_suffix,entries.size()));
         return out.toString();
     }
     private boolean matches(Rules.Group group,String query) {
         if(query.trim().isEmpty())return true;
         StringBuilder text=new StringBuilder();
-        appendSearchTerms(text,group.sources,AppChoices.Scope.SOURCE);
-        appendSearchTerms(text,group.targets,AppChoices.Scope.TARGET);
+        appendSearchTerms(text,group.sources,getString(R.string.all_sources));
+        appendSearchTerms(text,group.targets,getString(R.string.all_apps));
         return AppChoices.matchesRule(query,text.toString());
     }
-    private void appendSearchTerms(StringBuilder text,Set<String> entries,AppChoices.Scope scope) {
+    private void appendSearchTerms(StringBuilder text,Set<String> entries,String wildcard) {
         for(String p:entries) {
             text.append(p).append(' ');
-            if(Rules.ALL.equals(p))text.append(scope.label);
+            if(Rules.ALL.equals(p))text.append(wildcard);
             else text.append(name(p));
             text.append(' ');
         }
@@ -213,7 +248,7 @@ public final class Main extends Activity {
             divider(ruleRows);
         }
         if(ruleRows.getChildCount()==0) {
-            TextView empty=label(ruleRows,emptyRules?"可选择多个来源和多个要打开的应用。":"没有匹配的规则",14,muted,false);
+            TextView empty=label(ruleRows,emptyRules?getString(R.string.no_rules):getString(R.string.no_match),14,muted,false);
             gap(empty,4);
         }
     }
@@ -237,24 +272,24 @@ public final class Main extends Activity {
                             && Rules.group(p) == 8 && !p.equals(Rules.THUNDER) && !p.equals(Rules.JD)) continue;
                     String label = clean(a.loadLabel(pm).toString());
                     String title = label.isEmpty() ? p : label;
-                    if (p.equals(Rules.THUNDER)) title = "迅雷";
-                    if (p.equals(Rules.JD)) title = "京东";
+                    if (p.equals(Rules.THUNDER)) title = getString(R.string.thunder);
+                    if (p.equals(Rules.JD)) title = getString(R.string.jd);
                     for (int i=0; i<3; i++) if (ids[i].equals(p)) title=groups[i];
                     catalog.add(new AppChoices.Entry(p,title,label));
                 }
-                Collator cmp = Collator.getInstance(Locale.CHINA);
+                Collator cmp = Collator.getInstance(getResources().getConfiguration().getLocales().get(0));
                 catalog.sort((a,b) -> {
                     int diff = cmp.compare(a.name,b.name);
                     return diff != 0 ? diff : a.pkg.compareTo(b.pkg);
                 });
             } catch (RuntimeException unavailable) {
-                runOnUiThread(() -> { loading=false; if (!isDestroyed()) toast("未能读取应用列表，请重试"); });
+                runOnUiThread(() -> { loading=false; if (!isDestroyed()) toast(getString(R.string.load_error)); });
                 return;
             }
             runOnUiThread(() -> {
                 loading = false;
                 if (isDestroyed() || isFinishing() || !hasWindowFocus()) return;
-                if(before!=app.rules){toast("规则状态有变化，请重新选择");return;}
+                if(before!=app.rules){toast(getString(R.string.rules_changed));return;}
                 for (AppChoices.Entry e : catalog) names.put(e.pkg,e.name);
                 new AppPicker(this,catalog,editing,kind).show();
             });
@@ -277,9 +312,9 @@ public final class Main extends Activity {
         return Math.min(dp(maxDp),width-dp(26));
     }
     private void testLink(){
-        if(!app.running() || app.busy) {toast("请先开启拦截");return;}
+        if(!app.running() || app.busy) {toast(getString(R.string.enable_first));return;}
         try {startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("about:blank")).setPackage(Rules.CHROME));}
-        catch(RuntimeException e){ toast("Chrome 不可用或已被拦截"); }
+        catch(RuntimeException e){ toast(getString(R.string.chrome_error)); }
     }
     void toast(String msg){Toast.makeText(this,msg,Toast.LENGTH_SHORT).show();}
     int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}

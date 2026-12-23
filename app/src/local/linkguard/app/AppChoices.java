@@ -13,14 +13,6 @@ import java.util.Set;
 
 /** Independent per-step selection; filtering never changes saved check marks. */
 final class AppChoices {
-    enum Scope {
-        SOURCE("所有来源","全部来源 所有应用"), TARGET("所有应用","全部应用 所有目标"), WHITELIST(null,"");
-        final String label,aliases;
-        Scope(String label,String aliases) {
-            this.label=label;
-            this.aliases=aliases;
-        }
-    }
     static final class Entry {
         final String pkg, name, index;
 
@@ -45,16 +37,16 @@ final class AppChoices {
     private final LinkedHashSet<String> selected=new LinkedHashSet<>();
     private final List<Entry> visible=new ArrayList<>();
     private String exclude;
-    AppChoices(Collection<Entry> catalog,Scope scope,Collection<String> initial) {
-        if(scope.label!=null)options.put(Rules.ALL,new Entry(Rules.ALL,scope.label,scope.aliases+" 未来 新装应用"));
+    AppChoices(Collection<Entry> catalog,Entry wildcard,String legacyLabel,Collection<String> initial) {
+        if(wildcard!=null)options.put(Rules.ALL,wildcard);
         if(initial.contains(Rules.LEGACY_OTHERS))
-            options.put(Rules.LEGACY_OTHERS,new Entry(Rules.LEGACY_OTHERS,"其他应用（旧版分组）","旧版"));
+            options.put(Rules.LEGACY_OTHERS,new Entry(Rules.LEGACY_OTHERS,legacyLabel,"legacy 旧版"));
         for(Entry e:catalog)if(!special(e.pkg))options.putIfAbsent(e.pkg,e);
         for(String pkg:initial) {
             // Keep already saved apps even when they no longer have a launchable activity.
             if(!options.containsKey(pkg)) {
                 if(special(pkg))throw new IllegalArgumentException("invalid selection");
-                options.put(pkg,new Entry(pkg,pkg,"无启动入口"));
+                options.put(pkg,new Entry(pkg,pkg,""));
             }
             selected.add(pkg);
         }
@@ -78,9 +70,6 @@ final class AppChoices {
     Entry at(int position){return visible.get(position);}
     boolean checked(String pkg){return selected.contains(pkg);}
     int selectedCount(){return selected.size();}
-    String summary(){
-        return checked(Rules.ALL)?options.get(Rules.ALL).name:"已选 "+selectedCount()+" 个";
-    }
     Set<String> selection(){return new LinkedHashSet<>(selected);}
     boolean hasBulkOptions() {
         for(Entry e:visible)if(!special(e.pkg))return true;

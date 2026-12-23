@@ -1,6 +1,6 @@
 # LinkGuard
 
-[Download latest](https://github.com/zgat/LinkGuard/releases/latest) · [All releases](https://github.com/zgat/LinkGuard/releases) · [Report an issue](https://github.com/zgat/LinkGuard/issues) · [简体中文](README.zh-CN.md)
+[Download latest](https://github.com/zgat/LinkGuard/releases/latest) · [All releases](https://github.com/zgat/LinkGuard/releases) · [Report an issue](https://github.com/zgat/LinkGuard/issues) · [Simplified Chinese](README.zh-CN.md)
 
 LinkGuard lets you decide when a link in a browser or app can open another Android app. Ask every time, block links by default, or set rules for specific apps. Rules, allowlists, and prompts stay on your device.
 
@@ -10,18 +10,18 @@ LinkGuard requires Android 13 or later and [Shevery](https://github.com/HmnDev-T
 
 ### First launch
 
-The app uses Chinese labels. The steps below include the text to look for on screen.
+LinkGuard follows the Android language list by default. It supports English and Simplified Chinese and falls back to English. Choose **Settings → Language** to override the system or select **Follow system** to switch back.
 
 1. Download `LinkGuard-<version>.apk` from [GitHub Releases](https://github.com/zgat/LinkGuard/releases/latest). Use the accompanying `SHA256SUMS` file to verify the download.
-2. Start the ADB service in Shevery. Open LinkGuard and tap **Authorize Shevery** (授权 Shevery). This grants elevated access that may exceed the capabilities LinkGuard uses.
-3. Tap **Enable interception** (开启拦截) and check that **Active** (正在拦截) appears. New installations default to **Ask every time** (每次询问).
-4. Tap **Test Chrome blank page** (测试 Chrome 空白页). **Keep blocking** (保持拦截) leaves you in LinkGuard. To test **Allow once** (允许一次), tap the same test button again within 15 seconds.
+2. Start the ADB service in Shevery. Open LinkGuard and tap **Authorize Shevery**. This grants elevated access that may exceed the capabilities LinkGuard uses.
+3. Tap **Enable interception** and check that **Active** appears. New installations default to **Ask every time**.
+4. Tap **Test Chrome blank page**. **Keep blocking** leaves you in LinkGuard. To test **Allow once**, tap the same test button again within 15 seconds.
 
-After a reboot, reconnect Shevery’s ADB service, open LinkGuard, and tap **Refresh** (刷新). Interception can stop if the service stops, access is revoked, Android terminates the process, or another tool takes over the launch controller. If it stays off, check for competing tools and tap **Reapply** (重新应用).
+After a reboot, reconnect Shevery’s ADB service, open LinkGuard, and tap **Refresh**. Interception can stop if the service stops, access is revoked, Android terminates the process, or another tool takes over the launch controller. If it stays off, check for competing tools and tap **Reapply**.
 
 ### Check for updates
 
-Under **About and updates** (关于与更新), tap **Check for updates** (检查更新). LinkGuard queries the [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) for the latest stable release, compares the three version components numerically, and checks for a matching APK. Tap **View new version** (查看新版) to open the release page. You control the download and installation.
+Under **About and updates**, tap **Check for updates**. LinkGuard queries the [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) for the latest stable release, compares the three version components numerically, and checks for a matching APK. Tap **View new version** to open the release page. You control the download and installation.
 
 The official application ID is `local.linkguard.app`. Versions 1.0.1, 1.0.2, and 1.0.3 signed with the same certificate can be updated in place while keeping your rules. A build signed with a different key cannot replace the official app. Use the Android SDK command `apksigner verify --print-certs <apk>` to check the signing certificate.
 
@@ -37,9 +37,9 @@ LinkGuard allows the launcher, exempt system components, and links within the sa
 
 | Priority | Setting | Behavior |
 | --- | --- | --- |
-| 1 | App rules (指定应用规则) | Ask every time (每次询问), block (直接拦截), or always allow (始终放行) for the selected sources and destinations. |
+| 1 | App rules | Ask every time, block, or always allow for the selected sources and destinations. |
 | 2 | Source and destination allowlists | Allow a link if it starts in a listed source or opens a listed destination. You can edit each list separately. |
-| 3 | Global default (全局默认) | Tap **Cross-app links** (跨应用链接) to ask or block for all remaining links. |
+| 3 | Global default | Tap **Cross-app links** to ask or block for all remaining links. |
 
 App rules match in this order, regardless of when you saved them.
 
@@ -54,13 +54,13 @@ For example, to let your browser open other apps except a shopping app, add the 
 
 ### Select and edit apps
 
-1. Tap **Add rule** (添加规则), select one or more foreground apps, tap **Next** (下一步), and select the apps they can open. Search by app name or package name. Searches ignore case and accept multiple words separated by spaces. Changing the query keeps your selections.
-2. To include future installations, choose **All sources** (所有来源) on the first screen, **All apps** (所有应用) on the second, or both. Each option replaces individual selections on that side.
-3. For a fixed list, **Select all** (全选) and **Invert selection** (反选) affect only individual apps in the current results. Neither selects the dynamic option. Tap **Review selection** (查看已选) to check your choices.
-4. Tap **Next**, review the scope, choose an action, and tap **Save** (保存). Two sources and two destinations create up to four pairs in one group. LinkGuard skips pairs where an app opens itself. **Back to edit** (返回调整) lets you revise your choices. **Cancel** (取消) closes the picker without saving.
+1. Tap **Add rule**, select one or more foreground apps, tap **Next**, and select the apps they can open. Search by app name or package name. Searches ignore case and accept multiple words separated by spaces. Changing the query keeps your selections.
+2. To include future installations, choose **All sources** on the first screen, **All apps** on the second, or both. Each option replaces individual selections on that side.
+3. For a fixed list, **Select all** and **Invert** affect only individual apps in the current results. Neither selects the dynamic option. Tap **Review** to check your choices.
+4. Tap **Next**, review the scope, choose an action, and tap **Save**. Two sources and two destinations create up to four pairs in one group. LinkGuard skips pairs where an app opens itself. **Back to edit** lets you revise your choices. **Cancel** closes the picker without saving.
 5. Tap a saved group to change its action, edit the apps, or confirm deletion. Adding a dynamic rule preserves more specific rules. At the same scope, new rules replace only overlapping pairs. You can save up to 256 groups. If you hit a size limit, LinkGuard asks you to narrow the selection and saves no partial changes.
 
-To block one app from opening any other app, including future installations, select it as the source and choose **All apps → Next → Block → Save**. Existing lists created with **Select all** stay fixed after an upgrade. To convert one, tap the rule, choose **Edit apps** (调整应用), keep the source, select **All apps** on the second screen, and save.
+To block one app from opening any other app, including future installations, select it as the source and choose **All apps → Next → Block → Save**. Existing lists created with **Select all** stay fixed after an upgrade. To convert one, tap the rule, choose **Edit apps**, keep the source, select **All apps** on the second screen, and save.
 
 Both allowlists support search, bulk selection, and selection review. Uncheck an app and save to remove an exception. You can filter saved rules by source or destination name or package. All searches run locally.
 
@@ -70,7 +70,7 @@ Android requires an immediate decision. LinkGuard blocks the initial request and
 
 **Allow once** applies to the next matching request with the same foreground app, destination, link, and launch parameters. An automatic retry can use the allowance. It expires after 15 seconds, when the foreground app changes, or when the screen locks. If a page generates a different link each time, consider a specific app rule. LinkGuard never replays external links as the ADB user.
 
-Before revoking Shevery access or uninstalling, tap **Pause interception** (暂停拦截) and wait for **Paused** (已暂停).
+Before revoking Shevery access or uninstalling, tap **Pause interception** and wait for **Paused**.
 
 ## Compatibility and privacy
 
@@ -100,4 +100,4 @@ python3 -B tools/build.py --test-apk
 
 ## License
 
-Copyright © 2026 zgat. LinkGuard is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). Read it offline under **About and updates → Open-source license** (关于与更新 → 开源许可). The [Shevery API](https://github.com/HmnDev-Tech/Shevery-API) uses the [MIT License](third_party/Shevery-API-LICENSE.txt). The APK includes both licenses. The compile-time declarations in `stubs/` are excluded from the runtime code.
+Copyright © 2026 zgat. LinkGuard is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). Read it offline under **About and updates → Open-source license**. The [Shevery API](https://github.com/HmnDev-Tech/Shevery-API) uses the [MIT License](third_party/Shevery-API-LICENSE.txt). The APK includes both licenses. The compile-time declarations in `stubs/` are excluded from the runtime code.

@@ -40,6 +40,8 @@ public final class Confirm extends Activity {
         String from = args.getString("from"), dest = args.getString("to"), pkg = args.getString("pkg");
         if (reply == null || remaining < 850 || remaining > 20000 || !valid(from) || !valid(dest)
                 || !valid(pkg)) { finish(); return; }
+        from=displayName(args.getString("sourcePkg"),from);
+        dest=displayName(pkg,dest);
         try { reply.linkToDeath(death,0); } catch (RemoteException e) { finish(); return; }
         night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
@@ -53,17 +55,17 @@ public final class Confirm extends Activity {
         scroll.addView(panel);
         scroll.setBackground(round(night ? 0xff20282c : 0xfff9fbfb,24));
         getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-        text(panel,"跳转管家    /    跳转已拦截",13,accent,0);
-        text(panel,"要打开" + dest + "吗？",22,fg,10);
-        text(panel,"前台应用  " + from,15,fg,14);
-        text(panel,"目标包名  " + pkg,13,sub,4);
-        text(panel,"允许后，请在 15 秒内重新点同一链接。应用自动重试也会使用这次许可。",14,sub,12);
+        text(panel,getString(R.string.blocked_header),13,accent,0);
+        text(panel,getString(R.string.open_question,dest),22,fg,10);
+        text(panel,getString(R.string.foreground) + from,15,fg,14);
+        text(panel,getString(R.string.package_name) + pkg,13,sub,4);
+        text(panel,getString(R.string.allow_hint_once),14,sub,12);
         LinearLayout row = new LinearLayout(this);
         LinearLayout.LayoutParams fill = new LinearLayout.LayoutParams(-1,-2);
         fill.topMargin = dp(18);
         panel.addView(row,fill);
-        button(row,"保持拦截",false);
-        Button allow = button(row,"允许一次",true);
+        button(row,getString(R.string.keep_blocking),false);
+        Button allow = button(row,getString(R.string.allow_once),true);
         allow.setEnabled(false);
         allow.setAlpha(.48f);
         setContentView(scroll);
@@ -73,6 +75,13 @@ public final class Confirm extends Activity {
         send(3);
         main.postDelayed(() -> { if (!done) { allow.setEnabled(true); allow.setAlpha(1); } },650);
         main.postDelayed(() -> decide(false),remaining);
+    }
+    private String displayName(String pkg,String fallback) {
+        if (getPackageName().equals(pkg)) return getString(R.string.app_name);
+        if (guard.Rules.STOCK.equals(pkg)) return getString(R.string.browser);
+        if (guard.Rules.JD.equals(pkg)) return getString(R.string.jd);
+        if (guard.Rules.THUNDER.equals(pkg)) return getString(R.string.thunder);
+        return fallback;
     }
     private static boolean valid(String v) { return v != null && !v.isEmpty() && v.length() <= 256; }
     private boolean locked() { return getSystemService(KeyguardManager.class).isKeyguardLocked(); }

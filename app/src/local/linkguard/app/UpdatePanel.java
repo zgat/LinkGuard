@@ -29,22 +29,22 @@ final class UpdatePanel {
         this.host=host;
         installed=installedVersion(host);
         LinearLayout heading=host.row(parent);
-        host.weight(host.label(heading,"跳转管家",17,host.ink,true));
+        host.weight(host.label(heading,host.getString(R.string.app_name),17,host.ink,true));
         host.label(heading,"v"+installed,14,host.muted,false);
-        status=host.label(parent,"仅在手动检查时连接 GitHub，不发送规则或浏览记录。",14,host.muted,false);
+        status=host.label(parent,host.getString(R.string.update_hint),14,host.muted,false);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         host.gap(status,8);
         LinearLayout actions=host.row(parent);
         host.gap(actions,14);
-        open=host.button(actions,"发布页面",false,v->openPage());
+        open=host.button(actions,host.getString(R.string.releases),false,v->openPage());
         host.weight(open);
-        check=host.button(actions,"检查更新",true,v->checkNow());
+        check=host.button(actions,host.getString(R.string.check_updates),true,v->checkNow());
         host.weight(check);
         LinearLayout notices=host.row(parent);
         host.gap(notices,6);
         TextView license=host.label(notices,"© 2026 zgat · GPL-3.0-only",12,host.muted,false);
         host.weight(license);
-        host.button(notices,"开源许可",false,v->showNotices());
+        host.button(notices,host.getString(R.string.license),false,v->showNotices());
     }
 
     private static String installedVersion(Main host) {
@@ -60,11 +60,11 @@ final class UpdatePanel {
         if (checking) return;
         checking=true;
         result=null;
-        open.setText("发布页面");
+        open.setText(host.getString(R.string.releases));
         host.available(check,false);
-        check.setText("检查中…");
+        check.setText(host.getString(R.string.checking_release));
         status.setTextColor(host.muted);
-        status.setText("正在查询 GitHub 最新正式版…");
+        status.setText(host.getString(R.string.query_release));
         new Thread(()->{
             ReleaseCheck.Result reply=ReleaseCheck.fetch(installed);
             host.runOnUiThread(()->{
@@ -78,20 +78,20 @@ final class UpdatePanel {
 
     private void render() {
         host.available(check,true);
-        check.setText("检查更新");
+        check.setText(host.getString(R.string.check_updates));
         boolean newer=result.state==ReleaseCheck.State.NEWER;
-        open.setText(newer?"查看新版":"发布页面");
+        open.setText(newer?host.getString(R.string.view_new):host.getString(R.string.releases));
         status.setTextColor(newer?host.accent:host.muted);
         switch (result.state) {
-            case NEWER: status.setText("发现新版本 v"+result.version+"，可前往 GitHub 查看和下载。"); break;
-            case CURRENT: status.setText("当前已是最新正式版。"); break;
-            case AHEAD: status.setText("当前版本高于 GitHub 正式版 v"+result.version+"。"); break;
-            case NO_RELEASE: status.setText("暂未找到正式版，请稍后重试或查看发布页面。"); break;
-            case INCOMPLETE: status.setText("最新发布尚无可用安装包，请稍后再试。"); break;
-            case RATE_LIMIT: status.setText("GitHub 暂时限制请求，请稍后再试。"); break;
-            case TIMEOUT: status.setText("连接超时，请检查网络后重试。"); break;
-            case INVALID: status.setText("无法识别版本信息，请查看发布页面。"); break;
-            default: status.setText("无法连接 GitHub，请检查网络后重试。");
+            case NEWER: status.setText(host.getString(R.string.new_release,result.version)); break;
+            case CURRENT: status.setText(host.getString(R.string.current)); break;
+            case AHEAD: status.setText(host.getString(R.string.ahead,result.version)); break;
+            case NO_RELEASE: status.setText(host.getString(R.string.no_release)); break;
+            case INCOMPLETE: status.setText(host.getString(R.string.missing_apk)); break;
+            case RATE_LIMIT: status.setText(host.getString(R.string.rate_limit)); break;
+            case TIMEOUT: status.setText(host.getString(R.string.timeout)); break;
+            case INVALID: status.setText(host.getString(R.string.invalid_release)); break;
+            default: status.setText(host.getString(R.string.offline));
         }
     }
 
@@ -108,10 +108,10 @@ final class UpdatePanel {
     private void showNotices() {
         String text;
         try {
-            text="LinkGuard © 2026 zgat\nGNU GPL 版本 3（仅限该版本）。本软件不提供任何担保。\n\n"
+            text=host.getString(R.string.license_intro)
                     +notice("LinkGuard-LICENSE.txt")+"\n\nShevery API\n\n"+notice("Shevery-API-LICENSE.txt");
         } catch (IOException unavailable) {
-            host.toast("暂时无法读取内置许可文件");
+            host.toast(host.getString(R.string.license_error));
             return;
         }
         Dialog dialog=new Dialog(host);
@@ -120,7 +120,7 @@ final class UpdatePanel {
         panel.setBackground(host.round(host.card,24));
         panel.setForceDarkAllowed(false);
         panel.setPadding(host.dp(18),host.dp(18),host.dp(18),host.dp(12));
-        host.label(panel,"开源许可",20,host.ink,true);
+        host.label(panel,host.getString(R.string.license),20,host.ink,true);
         ScrollView scroll=new ScrollView(host);
         panel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         host.gap(scroll,12);
@@ -132,8 +132,8 @@ final class UpdatePanel {
         scroll.addView(body);
         LinearLayout footer=host.row(panel);
         host.gap(footer,10);
-        host.weight(host.button(footer,"项目源码",false,v->openBrowser("https://github.com/"+ReleaseCheck.REPO)));
-        host.weight(host.button(footer,"关闭",true,v->dialog.dismiss()));
+        host.weight(host.button(footer,host.getString(R.string.source_code),false,v->openBrowser("https://github.com/"+ReleaseCheck.REPO)));
+        host.weight(host.button(footer,host.getString(R.string.close),true,v->dialog.dismiss()));
         dialog.setContentView(panel);
         Window window=dialog.getWindow();
         window.setBackgroundDrawableResource(android.R.color.transparent);
@@ -147,7 +147,7 @@ final class UpdatePanel {
             host.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(page))
                     .addCategory(Intent.CATEGORY_BROWSABLE));
         } catch (ActivityNotFoundException | SecurityException unavailable) {
-            host.toast("无法打开 GitHub，请检查浏览器和跳转规则");
+            host.toast(host.getString(R.string.browser_error));
         }
     }
 }

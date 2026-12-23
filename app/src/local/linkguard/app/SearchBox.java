@@ -29,7 +29,7 @@ final class SearchBox extends LinearLayout {
         field.setImportantForAutofill(IMPORTANT_FOR_AUTOFILL_NO);
         field.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         addView(field, new LayoutParams(0, -2, 1f));
-        Button clear = host.button(this, "清空", false, v -> setQuery(""));
+        Button clear = host.button(this, host.getString(R.string.clear), false, v -> setQuery(""));
         clear.setVisibility(GONE);
         field.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s,int start,int count,int after) {}

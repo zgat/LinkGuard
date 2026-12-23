@@ -47,8 +47,11 @@ final class AppPicker extends Dialog {
         original=host.app.rules;
         Set<String> initial=kind!=RULE?original.whitelist(kind==SOURCE_ALLOW)
                 :editing==null?Collections.emptySet():editing.sources;
-        sources=new AppChoices(catalog,kind==RULE?AppChoices.Scope.SOURCE:AppChoices.Scope.WHITELIST,initial);
-        targets=kind==RULE?new AppChoices(catalog,AppChoices.Scope.TARGET,
+        String legacy=host.getString(R.string.legacy);
+        sources=new AppChoices(catalog,kind==RULE?new AppChoices.Entry(Rules.ALL,
+                host.getString(R.string.all_sources),"全部来源 所有应用 未来 新装应用 all sources future apps"):null,legacy,initial);
+        targets=kind==RULE?new AppChoices(catalog,new AppChoices.Entry(Rules.ALL,
+                host.getString(R.string.all_apps),"全部应用 所有目标 未来 新装应用 all apps future destinations"),legacy,
                 editing==null?Collections.emptySet():editing.targets):null;
         model=sources;
 
@@ -73,19 +76,22 @@ final class AppPicker extends Dialog {
         host.weight(title);
         stage=host.label(header,"",13,host.muted,false);
         header.setPadding(host.dp(2),0,host.dp(2),host.dp(10));
-        search=new SearchBox(host,"搜索应用名或包名",s->update(true));
+        search=new SearchBox(host,host.getString(R.string.search_apps),s->update(true));
         panel.addView(search,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout meta=host.row(panel);
         count=host.label(meta,"",13,host.muted,false);
         count.setMaxLines(2);
-        host.weight(count);
-        all=tool(meta,"全选",v->bulk(false));
-        invert=tool(meta,"反选",v->bulk(true));
-        selectedOnly=tool(meta,"查看已选",v->{
+        LinearLayout toolbar=host.row(panel);
+        all=tool(toolbar,host.getString(R.string.select_all),v->bulk(false));
+        invert=tool(toolbar,host.getString(R.string.invert),v->bulk(true));
+        selectedOnly=tool(toolbar,host.getString(R.string.review),v->{
             reviewing=!reviewing;
             search.setQuery("");
             update(true);
         });
+        host.weight(all);
+        host.weight(invert);
+        host.weight(selectedOnly);
         FrameLayout content=new FrameLayout(host);
         panel.addView(content,new LinearLayout.LayoutParams(-1,0,1));
         list=new ListView(host);
@@ -106,13 +112,13 @@ final class AppPicker extends Dialog {
             update(false);
         });
         LinearLayout footer=host.row(panel);
-        host.button(footer,"取消",false,v->dismiss());
-        previous=host.button(footer,"上一步",false,v->{
+        host.button(footer,host.getString(R.string.cancel),false,v->dismiss());
+        previous=host.button(footer,host.getString(R.string.previous),false,v->{
             targetQuery=search.query();
             step(sources,sourceQuery);
         });
         footer.addView(new View(host),new LinearLayout.LayoutParams(0,1,1));
-        next=host.button(footer,kind==RULE?"下一步":"保存",true,v->advance());
+        next=host.button(footer,kind==RULE?host.getString(R.string.next):host.getString(R.string.save),true,v->advance());
         setContentView(panel);
         Window window=getWindow();
         window.setBackgroundDrawableResource(android.R.color.transparent);
@@ -138,8 +144,8 @@ final class AppPicker extends Dialog {
         model=choices;
         reviewing=false;
         boolean first=model==sources;
-        title.setText(kind==SOURCE_ALLOW?"来源白名单":kind==TARGET_ALLOW?"目标白名单"
-                :first?"选择前台应用":"选择要打开的应用");
+        title.setText(kind==SOURCE_ALLOW?host.getString(R.string.sources_allowed):kind==TARGET_ALLOW?host.getString(R.string.targets_allowed)
+                :first?host.getString(R.string.pick_sources):host.getString(R.string.pick_targets));
         stage.setText(kind!=RULE?"":first?"1 / 2":"2 / 2");
         previous.setVisibility(first?View.GONE:View.VISIBLE);
         search.setQuery(query);
@@ -154,9 +160,10 @@ final class AppPicker extends Dialog {
         rows.notifyDataSetChanged();
         if(scrollToTop)list.setSelection(0);
         int n=model.selectedCount();
-        empty.setText(reviewing && n==0?"还没有选择应用":"没有匹配的应用");
-        count.setText(model.summary());
-        selectedOnly.setText(reviewing?"返回列表":"查看已选");
+        empty.setText(reviewing && n==0?host.getString(R.string.nothing_selected):host.getString(R.string.no_apps));
+        count.setText(model.checked(Rules.ALL)?(model==sources?host.getString(R.string.all_sources):host.getString(R.string.all_apps))
+                :host.getString(R.string.selected,n));
+        selectedOnly.setText(reviewing?host.getString(R.string.return_list):host.getString(R.string.review));
         host.available(selectedOnly,reviewing || n>0);
         boolean bulk=model.hasBulkOptions();
         host.available(all,bulk && !reviewing);
@@ -167,7 +174,7 @@ final class AppPicker extends Dialog {
     }
     private void advance() {
         if(host.app.busy || host.app.rules!=original) {
-            host.toast("规则状态有变化，请返回重新确认");
+            host.toast(host.getString(R.string.review_again));
             return;
         }
         closeKeyboard();
@@ -176,7 +183,7 @@ final class AppPicker extends Dialog {
                 host.app.save(original.withWhitelist(kind==SOURCE_ALLOW,model.selection()));
                 dismiss();
             } catch(IllegalArgumentException error) {
-                host.toast("白名单过长或含无效应用，请减少选择");
+                host.toast(host.getString(R.string.invalid_list));
             }
         } else if(model==sources) {
             if(sources.selectedCount()==0)return;
@@ -191,7 +198,7 @@ final class AppPicker extends Dialog {
                     dismiss();
                 });
             } catch(IllegalArgumentException invalid) {
-                host.toast("请选择能相互跳转的应用");
+                host.toast(host.getString(R.string.invalid_pair));
             }
         }
     }
@@ -205,8 +212,9 @@ final class AppPicker extends Dialog {
             AppChoices.Entry e=getItem(position);
             row.setTag(e.pkg);
             row.name.setText(e.name);
-            row.pkg.setText(Rules.ALL.equals(e.pkg)?"包含以后新装的应用，与逐项选择互斥"
-                    :Rules.LEGACY_OTHERS.equals(e.pkg)?"保留原「其他应用」开关的放行范围":e.pkg);
+            row.pkg.setSingleLine(!AppChoices.special(e.pkg));
+            row.pkg.setText(Rules.ALL.equals(e.pkg)?host.getString(R.string.dynamic_hint)
+                    :Rules.LEGACY_OTHERS.equals(e.pkg)?host.getString(R.string.legacy_hint):e.pkg);
             row.check.setChecked(model.checked(e.pkg));
             row.setBackgroundColor(row.check.isChecked()?host.soft:Color.TRANSPARENT);
             return row;

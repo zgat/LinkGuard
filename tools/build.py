@@ -74,7 +74,30 @@ def run(*args,env=ENV):
 def output(*args):
     return subprocess.check_output(list(args),text=True,env=ENV).strip()
 
+def check_translations():
+    res = ROOT / "app/res"
+    def catalog(folder):
+        entries = ElementTree.parse(res / folder / "strings.xml").getroot()
+        values = {item.attrib["name"]: item.text for item in entries}
+        if len(entries) != len(values) or not all(values.values()):
+            raise ValueError(f"Duplicate or empty strings in {folder}")
+        return values
+
+    english, chinese = catalog("values"), catalog("values-zh")
+    if english.keys() != chinese.keys():
+        raise ValueError(f"Missing translations: {english.keys() ^ chinese.keys()}")
+    for name, value in english.items():
+        pattern = r"%\d+\$[sd]"
+        if sorted(re.findall(pattern, value)) != sorted(re.findall(pattern, chinese[name])):
+            raise ValueError(f"Format arguments differ for {name}")
+    locales = ElementTree.parse(res / "xml/locales_config.xml").getroot()
+    if {item.get("{http://schemas.android.com/apk/res/android}name") for item in locales} != {"en", "zh-CN"}:
+        raise ValueError("Expected English and Simplified Chinese locales")
+    print(f"PASS {len(english)} bilingual strings and locale configuration", flush=True)
+
+
 def tests(t):
+    check_translations()
     dest = t / "test"
     dest.mkdir()
     run(JAVA/"bin/javac", "-encoding", "UTF-8", "-d",dest, ROOT/"app/src/guard/Rules.java",
@@ -113,9 +136,14 @@ def compile_app(t, src, upstream):
         (t/name).mkdir()
     shutil.copyfile(API/"LICENSE", t/"assets/Shevery-API-LICENSE.txt")
     shutil.copyfile(ROOT/"LICENSE", t/"assets/LinkGuard-LICENSE.txt")
-    run(BT/"aapt2","compile","--dir",src/"res","-o",t/"resources.zip")
+    # Keep English available explicitly even if Chinese is next in the locale list.
+    resources = t / "res"
+    shutil.copytree(src / "res", resources)
+    (resources / "values-en").mkdir()
+    shutil.copyfile(resources / "values/strings.xml", resources / "values-en/strings.xml")
+    run(BT/"aapt2","compile","--dir",resources,"-o",t/"resources.zip")
     run(BT/"aapt2","link","-I",ANDROID,"--manifest",src/"AndroidManifest.xml",
-        "-A",t/"assets","-o",t/"unsigned.apk",t/"resources.zip")
+        "--no-resource-deduping","--java",t/"java","-A",t/"assets","-o",t/"unsigned.apk",t/"resources.zip")
     aidl_roots = [src/"aidl", API/"aidl/src/main/aidl"]
     for path in sorted((src/"aidl").rglob("*.aidl")) + [p for p in upstream if p.suffix==".aidl"]:
         run(BT/"aidl","--lang=java","-p"+str(ANDROID.with_name("framework.aidl")),
