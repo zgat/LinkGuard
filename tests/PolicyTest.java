@@ -70,6 +70,22 @@ public final class PolicyTest {
         r=r.withWhitelist(true,Collections.singleton(X));r.put(X,J,Rules.ASK);ok(policy(r,X).start(x,1)>0);
         ok(Rules.parse(r.encode()).encode().equals(r.encode()));
         for(String bad:new String[]{"", "16,1","0,3","15,1\nbad","15,1\na.b>a.b,1","15,2\n*>a.c,5","1,1\na.a>b.b,1\na.a>b.b,2","15,1\n*>x.x;cmd,1"}) rejects(bad);
+        Rules dynamic=new Rules();
+        dynamic.put(X,"*",Rules.BLOCK);
+        // This package did not exist when the policy was created.
+        Policy active=policy(dynamic,X);
+        String future="org.later.installed";
+        ok(active.start(link(X,future,"newapp://page"),22)==Policy.DENY);
+        for(String excluded:List.of(X,"android","com.vendor.settings","com.example.home","com.android.settings"))
+            ok(active.start(link(X,excluded,U),23)==Policy.PASS);
+        ok(active.start(link(X,future,"content://example"),24)==Policy.PASS);
+        ok(active.start(new Policy.Request(X,future,"android.intent.action.MAIN","","",null,null),25)==Policy.PASS);
+        dynamic.put(X,future,Rules.ASK);
+        ok(policy(dynamic,X).start(link(X,future,U),26)>0);
+        dynamic.put("*","*",Rules.BLOCK);
+        ok(policy(dynamic,Rules.EDGE).start(link(Rules.EDGE,future,U),27)==Policy.DENY);
+        ok(policy(dynamic,"com.example.home").start(link("com.example.home",future,U),28)==Policy.PASS);
+        ok(policy(dynamic,Rules.EDGE).start(link(Rules.EDGE,"com.vendor.settings",U),29)==Policy.PASS);
         final Policy concurrent=policy(r,X);
         int first=concurrent.start(x,100);
         ok(concurrent.answer(first,true,101));

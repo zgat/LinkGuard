@@ -67,17 +67,30 @@ final class ModeDialog extends Dialog {
             summary.setPadding(host.dp(12),host.dp(10),host.dp(12),host.dp(10));
             panel.addView(summary,new LinearLayout.LayoutParams(-1,-2));
             host.gap(summary,12);
-            host.label(summary,"来源  "+host.shortNames(draft.sources),14,host.ink,true);
-            host.gap(host.label(summary,"打开  "+host.shortNames(draft.targets),14,host.ink,true),4);
+            host.label(summary,"来源  "+host.sourceNames(draft),14,host.ink,true);
+            host.gap(host.label(summary,"打开  "+host.targetNames(draft),14,host.ink,true),4);
             long existing=original.existing(draft);
-            String stats=adjusting?"新增 "+(draft.count-existing)+" 个组合  ·  更新 "+existing+" 个"
-                    :"共 "+draft.count+" 个组合";
-            host.gap(host.label(summary,stats,13,host.muted,false),6);
+            if(draft.dynamic()) {
+                host.gap(host.label(summary,"自动包含以后新装的应用，跳过应用打开自身。",13,host.muted,false),6);
+                if(draft.allSources() && draft.allTargets())
+                    host.label(summary,"这条规则优先于白名单，适用于所有受管链接。",13,host.danger,true);
+                if(adjusting && existing>(editing==null?0:editing.overlap(draft)))
+                    host.label(summary,"将更新其他规则中相同的选择，保留更具体的规则。",13,host.muted,false);
+            } else {
+                String stats=adjusting?"新增 "+(draft.count-existing)+" 个组合  ·  更新 "+existing+" 个"
+                        :"共 "+draft.count+" 个组合";
+                host.gap(host.label(summary,stats,13,host.muted,false),6);
+            }
             if(adjusting && editing!=null) {
                 long removed=editing.count-editing.overlap(draft);
-                if(removed>0)host.label(summary,"从原规则移除 "+removed+" 个组合",13,host.muted,false);
+                if(removed>0) {
+                    String change=editing.dynamic()?"将替换原规则的动态范围"
+                            :draft.dynamic()?"将用动态范围替换原先逐项选择的 "+editing.count+" 个组合"
+                            :"从原规则移除 "+removed+" 个组合";
+                    host.label(summary,change,13,host.muted,false);
+                }
             }
-            if(adjusting && draft.count<(long)draft.sources.size()*draft.targets.size())
+            if(adjusting && !draft.dynamic() && draft.count<(long)draft.sources.size()*draft.targets.size())
                 host.label(summary,"已跳过应用打开自身的组合",13,host.muted,false);
         }
 
@@ -170,9 +183,11 @@ final class ModeDialog extends Dialog {
         deleting=true;
         panel.removeAllViews();
         host.label(panel,"删除这条规则？",20,host.ink,true);
-        host.gap(host.label(panel,host.shortNames(editing.sources)+" → "+host.shortNames(editing.targets),
+        host.gap(host.label(panel,host.sourceNames(editing)+" → "+host.targetNames(editing),
                 15,host.ink,false),12);
-        host.gap(host.label(panel,"将移除 "+editing.count+" 个组合，其余规则保持不变。",14,host.muted,false),6);
+        String hint=editing.dynamic()?"将移除这条动态规则，其余规则保持不变。"
+                :"将移除 "+editing.count+" 个组合，其余规则保持不变。";
+        host.gap(host.label(panel,hint,14,host.muted,false),6);
         LinearLayout actions=host.row(panel);
         host.gap(actions,16);
         host.weight(host.button(actions,"取消",false,v->dismiss()));

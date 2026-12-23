@@ -54,7 +54,6 @@ public final class Main extends Activity {
         card=dark?0xff1c2524:0xffffffff; soft=dark?0xff183731:0xffdff4ee;
         line=dark?0xff334340:0xffe4eeea; buttonText=dark?0xff0b352f:0xffffffff;
         danger=dark?0xfff99b95:0xffb3261e;
-        names.put("*","所有来源");
         names.put(Rules.LEGACY_OTHERS,"其他应用（旧版分组）");
         names.put(Rules.JD,"京东"); names.put(Rules.THUNDER,"迅雷");
         for(int i=0;i<3;i++) names.put(ids[i],groups[i]);
@@ -110,7 +109,7 @@ public final class Main extends Activity {
         Button addRule=button(buttons,"＋ 添加规则",false,v->pick(null,AppPicker.RULE));
         addRule.setBackground(round(soft,15));
         weight(addRule);
-        note("逐项指定的来源优先于「所有来源」。两者都优先于白名单和全局默认。");
+        note("先匹配具体来源，再匹配具体目标。指定规则优先于白名单和全局默认。");
         LinearLayout info=block(card,18);
         label(info,"如何放行",16,ink,true);
         gap(label(info,"打开前先拦住。点「允许一次」后，15 秒内重新点同一链接。应用自动重试也会消耗许可。",14,muted,false),8);
@@ -153,7 +152,13 @@ public final class Main extends Activity {
         row.setOnClickListener(v->pick(null,kind));
         return summary;
     }
-    String shortNames(Set<String> entries) {
+    String sourceNames(Rules.Group group) {
+        return group.allSources()?AppChoices.Scope.SOURCE.label:shortNames(group.sources);
+    }
+    String targetNames(Rules.Group group) {
+        return group.allTargets()?AppChoices.Scope.TARGET.label:shortNames(group.targets);
+    }
+    private String shortNames(Set<String> entries) {
         StringBuilder out=new StringBuilder();
         int count=0;
         for(String p:entries) {
@@ -169,9 +174,17 @@ public final class Main extends Activity {
     private boolean matches(Rules.Group group,String query) {
         if(query.trim().isEmpty())return true;
         StringBuilder text=new StringBuilder();
-        for(String p:group.sources)text.append(p).append(' ').append(name(p)).append(' ');
-        for(String p:group.targets)text.append(p).append(' ').append(name(p)).append(' ');
+        appendSearchTerms(text,group.sources,AppChoices.Scope.SOURCE);
+        appendSearchTerms(text,group.targets,AppChoices.Scope.TARGET);
         return AppChoices.matchesRule(query,text.toString());
+    }
+    private void appendSearchTerms(StringBuilder text,Set<String> entries,AppChoices.Scope scope) {
+        for(String p:entries) {
+            text.append(p).append(' ');
+            if(Rules.ALL.equals(p))text.append(scope.label);
+            else text.append(name(p));
+            text.append(' ');
+        }
     }
     private void renderRules() {
         if(ruleSearch==null || ruleRows==null)return;
@@ -187,7 +200,7 @@ public final class Main extends Activity {
             item.setPadding(0,dp(10),0,dp(10));
             LinearLayout names=col();
             item.addView(names,new LinearLayout.LayoutParams(0,-2,1));
-            String from=shortNames(group.sources),to=shortNames(group.targets);
+            String from=sourceNames(group),to=targetNames(group);
             if(group.sources.size()==1 && group.targets.size()==1) {
                 label(names,from+" → "+to,15,ink,false);
             } else {

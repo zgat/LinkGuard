@@ -47,8 +47,8 @@ final class AppPicker extends Dialog {
         original=host.app.rules;
         Set<String> initial=kind!=RULE?original.whitelist(kind==SOURCE_ALLOW)
                 :editing==null?Collections.emptySet():editing.sources;
-        sources=new AppChoices(catalog,kind==RULE,initial);
-        targets=kind==RULE?new AppChoices(catalog,false,
+        sources=new AppChoices(catalog,kind==RULE?AppChoices.Scope.SOURCE:AppChoices.Scope.WHITELIST,initial);
+        targets=kind==RULE?new AppChoices(catalog,AppChoices.Scope.TARGET,
                 editing==null?Collections.emptySet():editing.targets):null;
         model=sources;
 
@@ -155,8 +155,8 @@ final class AppPicker extends Dialog {
         if(scrollToTop)list.setSelection(0);
         int n=model.selectedCount();
         empty.setText(reviewing && n==0?"还没有选择应用":"没有匹配的应用");
-        count.setText(model.checked("*")?"所有来源":"已选 "+n+" 个");
-        selectedOnly.setText(reviewing?"全部应用":"查看已选");
+        count.setText(model.summary());
+        selectedOnly.setText(reviewing?"返回列表":"查看已选");
         host.available(selectedOnly,reviewing || n>0);
         boolean bulk=model.hasBulkOptions();
         host.available(all,bulk && !reviewing);
@@ -205,7 +205,7 @@ final class AppPicker extends Dialog {
             AppChoices.Entry e=getItem(position);
             row.setTag(e.pkg);
             row.name.setText(e.name);
-            row.pkg.setText("*".equals(e.pkg)?"包含未来新装应用，与逐项选择互斥"
+            row.pkg.setText(Rules.ALL.equals(e.pkg)?"包含以后新装的应用，与逐项选择互斥"
                     :Rules.LEGACY_OTHERS.equals(e.pkg)?"保留原「其他应用」开关的放行范围":e.pkg);
             row.check.setChecked(model.checked(e.pkg));
             row.setBackgroundColor(row.check.isChecked()?host.soft:Color.TRANSPARENT);

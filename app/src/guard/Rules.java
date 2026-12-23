@@ -17,6 +17,7 @@ public final class Rules {
             CHROME="com.android.chrome", THUNDER="com.xunlei.downloadprovider", JD="com.jingdong.app.mall";
     // The old "other apps" switch applied to future installations, too.
     public static final String LEGACY_OTHERS="@others";
+    public static final String ALL="*";
     public static final int LIMIT=256;
     private static final int MAX_CHARS=163840;
     private static final Pattern PACKAGE=Pattern.compile("[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+");
@@ -33,7 +34,7 @@ public final class Rules {
     private static Set<String> checked(Collection<String> values,boolean wildcard,boolean others) {
         LinkedHashSet<String> result=new LinkedHashSet<>();
         for(String p:values) {
-            if (!(wildcard && "*".equals(p) && values.size()==1)
+            if (!(wildcard && ALL.equals(p) && values.size()==1)
                     && !(others && LEGACY_OTHERS.equals(p))
                     && (p==null || p.length()>255 || !PACKAGE.matcher(p).matches()))
                 throw new IllegalArgumentException("invalid package");
@@ -41,11 +42,12 @@ public final class Rules {
         }
         return Collections.unmodifiableSet(result);
     }
+    /** Count stored patterns. ALL on both sides is one pattern, never a self-launch. */
     public static long combinations(Set<String> from,Set<String> to) {
         long count=(long) from.size()*to.size();
         Set<String> small=from.size()<=to.size()?from:to;
         Set<String> large=small==from?to:from;
-        for(String p:small) if(large.contains(p)) count--;
+        for(String p:small) if(!ALL.equals(p) && large.contains(p)) count--;
         return count;
     }
     private static Set<String> intersection(Set<String> a,Set<String> b) {
@@ -65,15 +67,18 @@ public final class Rules {
         public final long count;
         public Group(Collection<String> from,Collection<String> to,int action) {
             sources=checked(from,true,false);
-            targets=checked(to,false,false);
+            targets=checked(to,true,false);
             count=combinations(sources,targets);
             if(count<=0 || action<ASK || action>ALLOW) throw new IllegalArgumentException("empty or invalid group");
             this.action=action;
         }
-        public boolean allSources(){return sources.contains("*");}
+        public boolean allSources(){return sources.contains(ALL);}
+        public boolean allTargets(){return targets.contains(ALL);}
+        public boolean dynamic(){return allSources() || allTargets();}
         public boolean contains(String from,String to) {
-            return !from.equals(to) && sources.contains(from) && targets.contains(to);
+            return (ALL.equals(from) || !from.equals(to)) && sources.contains(from) && targets.contains(to);
         }
+        // Compare stored patterns literally so editing a wildcard never removes specific exceptions.
         public long overlap(Group other) {
             if(Collections.disjoint(sources,other.sources) || Collections.disjoint(targets,other.targets)) return 0;
             return combinations(intersection(sources,other.sources),intersection(targets,other.targets));
@@ -105,14 +110,21 @@ public final class Rules {
     }
     public int decide(String from,String to) {
         if(from==null || to==null || from.equals(to))return ALLOW;
-        int fallback=0;
+        // Specific source wins first, then specific target. Insertion order never breaks a tie.
+        int sourceRule=0,targetRule=0,anyRule=0;
         for(int i=0;i<entries.size();i++) {
             Group g=entries.get(i);
-            if(!g.targets.contains(to))continue;
-            if(g.sources.contains(from))return g.action;
-            if(g.allSources())fallback=g.action;
+            if(g.sources.contains(from)) {
+                if(g.targets.contains(to))return g.action;
+                if(g.allTargets())sourceRule=g.action;
+            } else if(g.allSources()) {
+                if(g.targets.contains(to))targetRule=g.action;
+                else if(g.allTargets())anyRule=g.action;
+            }
         }
-        if(fallback!=0)return fallback;
+        if(sourceRule!=0)return sourceRule;
+        if(targetRule!=0)return targetRule;
+        if(anyRule!=0)return anyRule;
         return whitelisted(from,to)?ALLOW:mode;
     }
     public long existing(Group incoming) {
@@ -187,7 +199,7 @@ public final class Rules {
                 continue;
             }
             String[] parts=line.split("[>,]",-1);
-            if(parts.length!=3 || !parts[2].matches("[123]") || (legacy && line.contains("+")))
+            if(parts.length!=3 || !parts[2].matches("[123]") || (legacy && (line.contains("+") || ALL.equals(parts[1]))))
                 throw new IllegalArgumentException("invalid rule");
             Group group=new Group(split(parts[0]),split(parts[1]),Integer.parseInt(parts[2]));
             if(r.existing(group)>0)throw new IllegalArgumentException("overlapping rules");

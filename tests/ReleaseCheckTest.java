@@ -95,12 +95,12 @@ public final class ReleaseCheckTest {
         ok(ReleaseCheck.request(now,other).state==State.INVALID && other.closed);
         System.out.println("PASS "+checks+" release parser, version and transport checks");
         if (args.length==2 && args[0].equals("--live")) {
-            ReleaseCheck.Result latest=ReleaseCheck.fetch("1.0.2");
+            ReleaseCheck.Result latest=ReleaseCheck.fetch("1.0.3");
             if (latest.state!=State.NEWER)throw new AssertionError("GitHub latest: "+latest.state);
             ReleaseCheck.Result installed=ReleaseCheck.fetch(args[1]);
             if (!installed.version.equals(latest.version))throw new AssertionError("GitHub version changed during check");
             System.out.println("Live GitHub stable version "+latest.version+" "+latest.page());
-            System.out.println("1.0.2 -> "+latest.state+", "+args[1]+" -> "+installed.state);
+            System.out.println("1.0.3 -> "+latest.state+", "+args[1]+" -> "+installed.state);
         }
     }
 }

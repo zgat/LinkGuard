@@ -13,6 +13,14 @@ import java.util.Set;
 
 /** Independent per-step selection; filtering never changes saved check marks. */
 final class AppChoices {
+    enum Scope {
+        SOURCE("所有来源","全部来源 所有应用"), TARGET("所有应用","全部应用 所有目标"), WHITELIST(null,"");
+        final String label,aliases;
+        Scope(String label,String aliases) {
+            this.label=label;
+            this.aliases=aliases;
+        }
+    }
     static final class Entry {
         final String pkg, name, index;
 
@@ -37,8 +45,8 @@ final class AppChoices {
     private final LinkedHashSet<String> selected=new LinkedHashSet<>();
     private final List<Entry> visible=new ArrayList<>();
     private String exclude;
-    AppChoices(Collection<Entry> catalog,boolean allSources,Collection<String> initial) {
-        if(allSources)options.put("*",new Entry("*","所有来源","所有应用 全部来源"));
+    AppChoices(Collection<Entry> catalog,Scope scope,Collection<String> initial) {
+        if(scope.label!=null)options.put(Rules.ALL,new Entry(Rules.ALL,scope.label,scope.aliases+" 未来 新装应用"));
         if(initial.contains(Rules.LEGACY_OTHERS))
             options.put(Rules.LEGACY_OTHERS,new Entry(Rules.LEGACY_OTHERS,"其他应用（旧版分组）","旧版"));
         for(Entry e:catalog)if(!special(e.pkg))options.putIfAbsent(e.pkg,e);
@@ -50,12 +58,12 @@ final class AppChoices {
             }
             selected.add(pkg);
         }
-        if(selected.contains("*") && selected.size()!=1)throw new IllegalArgumentException("wildcard");
+        if(selected.contains(Rules.ALL) && selected.size()!=1)throw new IllegalArgumentException("wildcard");
         filter("",false);
     }
-    static boolean special(String pkg){return "*".equals(pkg) || Rules.LEGACY_OTHERS.equals(pkg);}
+    static boolean special(String pkg){return Rules.ALL.equals(pkg) || Rules.LEGACY_OTHERS.equals(pkg);}
     void excludeSingleSource(Set<String> sources) {
-        exclude=sources.size()==1?sources.iterator().next():null;
+        exclude=sources.size()==1 && !sources.contains(Rules.ALL)?sources.iterator().next():null;
         if(exclude!=null)selected.remove(exclude);
     }
     void filter(String query,boolean selectedOnly) {
@@ -70,6 +78,9 @@ final class AppChoices {
     Entry at(int position){return visible.get(position);}
     boolean checked(String pkg){return selected.contains(pkg);}
     int selectedCount(){return selected.size();}
+    String summary(){
+        return checked(Rules.ALL)?options.get(Rules.ALL).name:"已选 "+selectedCount()+" 个";
+    }
     Set<String> selection(){return new LinkedHashSet<>(selected);}
     boolean hasBulkOptions() {
         for(Entry e:visible)if(!special(e.pkg))return true;
@@ -78,8 +89,8 @@ final class AppChoices {
     void toggle(String pkg) {
         if(!options.containsKey(pkg) || pkg.equals(exclude))throw new IllegalArgumentException("invalid selection");
         if(selected.remove(pkg))return;
-        if("*".equals(pkg))selected.clear();
-        else selected.remove("*");
+        if(Rules.ALL.equals(pkg))selected.clear();
+        else selected.remove(Rules.ALL);
         selected.add(pkg);
     }
     /** Bulk actions never select a dynamic wildcard or a hidden result. */

@@ -42,7 +42,7 @@ public final class LinkApp extends Application {
             desired=store.getBoolean("enabled",false);
         } catch(IllegalArgumentException broken) { rules=new Rules(); desired=false; }
         args=new SheveryPrivilege.UserServiceArgs(new ComponentName(this,"guard.Guard"))
-                .daemon(true).debuggable(false).version(2).processNameSuffix("linkguard").tag("linkguard");
+                .daemon(true).debuggable(false).version(3).processNameSuffix("linkguard").tag("linkguard");
         SheveryPrivilege.addBinderDeadListener(() -> disconnected("WAIT"));
         SheveryPrivilege.addBinderReceivedListenerSticky(() -> connect(false));
         SheveryPrivilege.addPermissionResultListener((code,result) -> {
