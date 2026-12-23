@@ -23,7 +23,7 @@
 
 打开「关于与更新」，点「检查更新」。应用从 [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) 查询最新正式版，按数字比较三段版本号，并检查发布中是否有对应的 APK。发现新版本后点「查看新版」，从发布页下载并确认安装。不会自动下载或安装。
 
-正式包的应用 ID 为 `local.linkguard.app`。同签名的 1.0.1、1.0.2、1.0.3 可直接覆盖升级，保留原有规则。签名不同的自编译包不能直接覆盖。可通过 Android SDK 的 `apksigner verify --print-certs` 核对发布签名证书。
+正式包的应用 ID 为 `local.linkguard.app`。同签名的 1.0.1、1.0.2、1.0.3、1.0.4 可直接覆盖升级，保留原有规则。签名不同的自编译包不能直接覆盖。可通过 Android SDK 的 `apksigner verify --print-certs` 核对发布签名证书。
 
 ```text
 SHA-256  94594395a5015197e901a862a8422bccace9f3cced2cdeac0213ef4c04938e2a

@@ -23,7 +23,7 @@ After a reboot, reconnect Shevery’s ADB service, open LinkGuard, and tap **Ref
 
 Under **About and updates**, tap **Check for updates**. LinkGuard queries the [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) for the latest stable release, compares the three version components numerically, and checks for a matching APK. Tap **View new version** to open the release page. You control the download and installation.
 
-The official application ID is `local.linkguard.app`. Versions 1.0.1, 1.0.2, and 1.0.3 signed with the same certificate can be updated in place while keeping your rules. A build signed with a different key cannot replace the official app. Use the Android SDK command `apksigner verify --print-certs <apk>` to check the signing certificate.
+The official application ID is `local.linkguard.app`. Versions 1.0.1, 1.0.2, 1.0.3, and 1.0.4 signed with the same certificate can be updated in place while keeping your rules. A build signed with a different key cannot replace the official app. Use the Android SDK command `apksigner verify --print-certs <apk>` to check the signing certificate.
 
 ```text
 SHA-256  94594395a5015197e901a862a8422bccace9f3cced2cdeac0213ef4c04938e2a
