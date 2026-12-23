@@ -1,78 +1,89 @@
-# 1 跳转管家 LinkGuard
+# LinkGuard
 
-[下载最新版](https://github.com/zgat/LinkGuard/releases/latest) · [查看发布记录](https://github.com/zgat/LinkGuard/releases) · [反馈问题](https://github.com/zgat/LinkGuard/issues)
+[Download latest](https://github.com/zgat/LinkGuard/releases/latest) · [All releases](https://github.com/zgat/LinkGuard/releases) · [Report an issue](https://github.com/zgat/LinkGuard/issues) · [简体中文](README.zh-CN.md)
 
-跳转管家让你决定浏览器或应用里的链接能否打开另一个应用。可以全局询问、直接拦截，也可以按来源和目标单独设置。规则、白名单和确认窗口都由本机应用管理。
+LinkGuard lets you decide when a link in a browser or app can open another Android app. Ask every time, block links by default, or set rules for specific apps. Rules, allowlists, and prompts stay on your device.
 
-安装需要 Android 13 及以上版本，拦截依赖 [Shevery](https://github.com/HmnDev-Tech/Shevery) 的 ADB 模式。应用使用 Android 非公开接口，实际兼容性取决于系统版本和厂商实现。无需安装额外模块、更换默认浏览器、授予设备所有者或开启无障碍服务。
+LinkGuard requires Android 13 or later and [Shevery](https://github.com/HmnDev-Tech/Shevery) running in ADB mode. It uses non-public Android interfaces, so compatibility varies by device and system version. You can keep your default browser. No extra module, device owner privileges, or accessibility service is required.
 
-## 1.1 安装、启用与更新
+## Installation and updates
 
-### 1.1.1 第一次使用
+### First launch
 
-1. 在 [GitHub Releases](https://github.com/zgat/LinkGuard/releases/latest) 下载 `LinkGuard-版本号.apk`。同一发布页的 `SHA256SUMS` 可用于校验文件。
-2. 在 Shevery 中启动 ADB 服务。打开跳转管家，点「授权 Shevery」。这是高权限授权，管理器授予的能力可能超出用户服务的使用范围。
-3. 点「开启拦截」，确认显示「正在拦截」。初次安装的全局默认为「每次询问」。
-4. 点「测试 Chrome 空白页」验证拦截。选择「保持拦截」会停留在原应用。选择「允许一次」后，在 15 秒内再点一次同一按钮即可测试放行。
+The app uses Chinese labels. The steps below include the text to look for on screen.
 
-重启后先让 Shevery 的 ADB 服务连接，再打开跳转管家，点「刷新」检查状态。停止服务、撤销授权、系统清理进程或其他工具占用启动检查接口都可能中断保护。若未恢复，确认没有其他工具使用该接口，再点「重新应用」。
+1. Download `LinkGuard-<version>.apk` from [GitHub Releases](https://github.com/zgat/LinkGuard/releases/latest). Use the accompanying `SHA256SUMS` file to verify the download.
+2. Start the ADB service in Shevery. Open LinkGuard and tap **Authorize Shevery** (授权 Shevery). This grants elevated access that may exceed the capabilities LinkGuard uses.
+3. Tap **Enable interception** (开启拦截) and check that **Active** (正在拦截) appears. New installations default to **Ask every time** (每次询问).
+4. Tap **Test Chrome blank page** (测试 Chrome 空白页). **Keep blocking** (保持拦截) leaves you in LinkGuard. To test **Allow once** (允许一次), tap the same test button again within 15 seconds.
 
-### 1.1.2 检查更新
+After a reboot, reconnect Shevery’s ADB service, open LinkGuard, and tap **Refresh** (刷新). Interception can stop if the service stops, access is revoked, Android terminates the process, or another tool takes over the launch controller. If it stays off, check for competing tools and tap **Reapply** (重新应用).
 
-打开「关于与更新」，点「检查更新」。应用从 [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) 查询最新正式版，按数字比较三段版本号，并检查发布中是否有对应的 APK。发现新版本后点「查看新版」，从发布页下载并确认安装。不会自动下载或安装。
+### Check for updates
 
-正式包的应用 ID 为 `local.linkguard.app`。同签名的 1.0.1、1.0.2、1.0.3 可直接覆盖升级，保留原有规则。签名不同的自编译包不能直接覆盖。可通过 Android SDK 的 `apksigner verify --print-certs` 核对发布签名证书。
+Under **About and updates** (关于与更新), tap **Check for updates** (检查更新). LinkGuard queries the [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) for the latest stable release, compares the three version components numerically, and checks for a matching APK. Tap **View new version** (查看新版) to open the release page. You control the download and installation.
+
+The official application ID is `local.linkguard.app`. Versions 1.0.1, 1.0.2, and 1.0.3 signed with the same certificate can be updated in place while keeping your rules. A build signed with a different key cannot replace the official app. Use the Android SDK command `apksigner verify --print-certs <apk>` to check the signing certificate.
 
 ```text
 SHA-256  94594395a5015197e901a862a8422bccace9f3cced2cdeac0213ef4c04938e2a
 ```
 
-## 1.2 规则和操作
+## Rules and controls
 
-### 1.2.1 处理顺序
+### How LinkGuard decides
 
-桌面、系统例外和应用内链接直接放行。对其他可识别的跨应用链接，按下表从上往下匹配，命中后即停止。
+LinkGuard allows the launcher, exempt system components, and links within the same app. For other recognized cross-app links, the first matching row wins.
 
-| 优先级 | 设置 | 效果 |
+| Priority | Setting | Behavior |
 | --- | --- | --- |
-| 1 | 指定应用规则 | 对选中的来源和目标使用「每次询问」「直接拦截」或「始终放行」。先匹配具体来源，同一来源范围内优先匹配具体目标。 |
-| 2 | 来源白名单、目标白名单 | 从来源白名单中的应用跳出，或打开目标白名单中的应用时直接放行。两个方向分别设置。 |
-| 3 | 全局默认 | 其余应用统一使用「每次询问」或「直接拦截」。点「跨应用链接」选择后保存。 |
+| 1 | App rules (指定应用规则) | Ask every time (每次询问), block (直接拦截), or always allow (始终放行) for the selected sources and destinations. |
+| 2 | Source and destination allowlists | Allow a link if it starts in a listed source or opens a listed destination. You can edit each list separately. |
+| 3 | Global default (全局默认) | Tap **Cross-app links** (跨应用链接) to ask or block for all remaining links. |
 
-指定规则的匹配顺序为「具体来源 → 具体目标」「具体来源 → 所有应用」「所有来源 → 具体目标」「所有来源 → 所有应用」。先保存和后保存不影响这个顺序。「所有来源 → 所有应用」优先于白名单。如需让白名单正常放行其余跳转，请使用全局默认。
+App rules match in this order, regardless of when you saved them.
 
-例如，想让浏览器里的链接照常打开其他应用，但仍拦住浏览器跳购物应用，可以把浏览器加入来源白名单，再为它和对应的购物应用添加「直接拦截」规则。若只想放行特定的登录流程，可以只为发起登录的应用和登录目标设置组合，避免扩大放行范围。
+1. Specific source → specific destination
+2. Specific source → all apps
+3. All sources → specific destination
+4. All sources → all apps
 
-### 1.2.2 批量选择和调整
+**All sources → all apps** takes priority over both allowlists. Use the global default if you want your allowlists to apply.
 
-1. 点「添加规则」，勾选一个或多个前台应用，点「下一步」再勾选一个或多个要打开的应用。可按名称或包名搜索，英文不区分大小写，多个关键词用空格分隔。切换搜索词会保留选择。
-2. 需要自动覆盖以后新装的应用时，在前台应用页选「所有来源」，或在要打开的应用页选「所有应用」。任一侧都可以单独使用。动态选项与同一侧逐项勾选互斥。
-3. 只需要固定列表时，用「全选」勾选当前筛选结果，或用「反选」翻转勾选状态。这两个操作只处理具体应用，不会勾选动态选项。点「查看已选」核对选择。
-4. 点「下一步」，核对范围，选择处理方式后点「保存」。两个来源和两个目标最多产生四个组合，自动跳过应用打开自身的情况。整批只显示为一组。点「返回调整」或「取消」不会写入规则。
-5. 点已保存的规则可更改处理方式、调整应用或确认删除。添加动态规则会保留已有的具体规则。相同范围内，新规则只覆盖与已有规则重叠的组合。最多保存 256 组，达到配置容量上限时会提示缩小范围，不会部分写入。
+For example, to let your browser open other apps except a shopping app, add the browser to the source allowlist and block the browser → shopping app pair. To allow a specific sign-in flow, allow only the pair involved in that flow.
 
-例如，想阻止某个应用打开其他应用，包括以后安装的软件，选中该前台应用，再选「所有应用 → 下一步 → 直接拦截 → 保存」。升级前通过「全选」保存的列表会保持原样。要改用动态范围，点原规则的「调整应用」，保留来源并在第二步选「所有应用」，确认后保存。
+### Select and edit apps
 
-两种白名单也支持搜索、全选、反选和查看已选。取消勾选后点「保存」即可移除例外。已有指定规则时，可在列表上方按任一来源或目标的名称、包名筛选。搜索仅在本机进行。
+1. Tap **Add rule** (添加规则), select one or more foreground apps, tap **Next** (下一步), and select the apps they can open. Search by app name or package name. Searches ignore case and accept multiple words separated by spaces. Changing the query keeps your selections.
+2. To include future installations, choose **All sources** (所有来源) on the first screen, **All apps** (所有应用) on the second, or both. Each option replaces individual selections on that side.
+3. For a fixed list, **Select all** (全选) and **Invert selection** (反选) affect only individual apps in the current results. Neither selects the dynamic option. Tap **Review selection** (查看已选) to check your choices.
+4. Tap **Next**, review the scope, choose an action, and tap **Save** (保存). Two sources and two destinations create up to four pairs in one group. LinkGuard skips pairs where an app opens itself. **Back to edit** (返回调整) lets you revise your choices. **Cancel** (取消) closes the picker without saving.
+5. Tap a saved group to change its action, edit the apps, or confirm deletion. Adding a dynamic rule preserves more specific rules. At the same scope, new rules replace only overlapping pairs. You can save up to 256 groups. If you hit a size limit, LinkGuard asks you to narrow the selection and saves no partial changes.
 
-### 1.2.3 询问和暂停
+To block one app from opening any other app, including future installations, select it as the source and choose **All apps → Next → Block → Save**. Existing lists created with **Select all** stay fixed after an upgrade. To convert one, tap the rule, choose **Edit apps** (调整应用), keep the source, select **All apps** on the second screen, and save.
 
-系统要求立即作出启动决定。收到受管链接时，服务先拒绝本次请求，再显示确认窗口。20 秒不操作按拒绝处理。「允许一次」只对同一前台应用、目标、链接和匹配的启动参数生效。下一次匹配请求会消耗许可，包括应用自己的自动重试。来源切换、锁屏或超过 15 秒会使许可失效。页面每次生成不同链接时，可能需要改用指定规则。不会以 ADB 身份重放外部链接。
+Both allowlists support search, bulk selection, and selection review. Uncheck an app and save to remove an exception. You can filter saved rules by source or destination name or package. All searches run locally.
 
-停用或卸载前，请先点「暂停拦截」，确认显示「已暂停」后再撤销 Shevery 授权或卸载。
+### Prompts and pausing
 
-## 1.3 适用范围和隐私
+Android requires an immediate decision. LinkGuard blocks the initial request and then displays a prompt. The request stays blocked if you do nothing for 20 seconds.
 
-- 1.0.2 的规则界面和拦截服务已在一加 15、ColorOS 17、Shevery 15.0.r1152 的主用户上测试。Android 版本满足安装条件并不保证设备兼容。
-- [Android 启动回调](https://android.googlesource.com/platform/frameworks/base/+/793b7f8/core/java/android/app/IActivityController.aidl)给出目标包名和精简的启动请求。来源由前台应用推断。分屏、后台唤起、通知、桌面切换或快速连续跳转时可能误判或漏过。没有可识别链接的显式启动、网页内部跳转、文件分享、电话短信等不在默认检查范围内。
-- 启动控制器是系统级单一接口。服务启动前检查是否被占用，停止时仅在控制器标识仍匹配时解除。请避免同时启用其他启动监视工具。
-- 拦截、搜索和白名单在本机处理。规则保存在应用私有目录。服务会在内存中暂存待匹配的链接和启动参数用于一次性放行，不保存浏览历史。页面计数只统计本次服务会话。
-- 应用声明 Shevery 原生 API 权限和联网权限。只有点「检查更新」时，应用才向 `api.github.com/repos/zgat/LinkGuard/releases/latest` 发出匿名 HTTPS 请求。GitHub 能看到来源 IP 和固定的 `LinkGuard-Android` 用户代理。请求不附带设备标识、当前版本、应用列表、规则、跳转地址或统计数据。主动打开发布页时会交给系统选择的应用处理。
-- 直接拦截可能打断需要跳转的支付、授权登录、地图导航或分享。应用不修改浏览器配置和系统默认链接关联。
+**Allow once** applies to the next matching request with the same foreground app, destination, link, and launch parameters. An automatic retry can use the allowance. It expires after 15 seconds, when the foreground app changes, or when the screen locks. If a page generates a different link each time, consider a specific app rule. LinkGuard never replays external links as the ADB user.
 
-## 1.4 从源码构建
+Before revoking Shevery access or uninstalling, tap **Pause interception** (暂停拦截) and wait for **Paused** (已暂停).
 
-在 macOS 或 Linux 上准备 Python 3.10 及以上版本、Git、JDK 21、Android SDK Platform 36 和 Build Tools 37.0.0。将 `JAVA_HOME`、`ANDROID_HOME` 指向对应安装目录，并让 `java`、`javac` 和 `git` 位于 PATH 中。
+## Compatibility and privacy
+
+- The rules UI and interception service in 1.0.2 were tested on the primary profile of a OnePlus 15 running ColorOS 17 and Shevery 15.0.r1152. Meeting the Android version requirement alone does not guarantee compatibility.
+- The [Android launch callback](https://android.googlesource.com/platform/frameworks/base/+/793b7f8/core/java/android/app/IActivityController.aidl) provides the destination package and a limited launch request. LinkGuard infers the source from the foreground app. Split screen, background launches, notifications, launcher transitions, and rapid redirects can lead to missed or misattributed requests. Direct launches without a recognizable link, navigation within a page, file sharing, calls, and texts are outside the default checks.
+- Android has one system-wide launch controller. LinkGuard checks availability before starting and releases the controller only if it still owns it. Avoid running other launch monitors at the same time.
+- Rules live in private app storage. Interception and allowlist checks run locally. The service temporarily holds links and launch parameters in memory for one-time allowances. It keeps no browsing history. Counters cover only the current service session.
+- LinkGuard requests Shevery API access and internet access. Only a manual update check sends an anonymous HTTPS request to `api.github.com/repos/zgat/LinkGuard/releases/latest`. GitHub sees your IP address and the fixed `LinkGuard-Android` user agent. The request omits device IDs, installed version, app list, rules, links, and counters. Android handles opening the release page when you choose to view it.
+- Blocking links may interrupt payments, sign-in, navigation, or sharing. LinkGuard leaves browser settings and Android link associations unchanged.
+
+## Build from source
+
+On macOS or Linux, install Python 3.10 or later, Git, JDK 21, Android SDK Platform 36, and Build Tools 37.0.0. Set `JAVA_HOME` and `ANDROID_HOME` to the installation directories and put `java`, `javac`, and `git` on your PATH.
 
 ```sh
 git clone https://github.com/zgat/LinkGuard.git
@@ -83,10 +94,10 @@ python3 -B tools/test_updates.py --prepare
 python3 -B tools/build.py --test-apk
 ```
 
-- 规则测试只需要 JDK 和 Python。更新测试首次使用 `--prepare` 通过 curl 下载并校验仅供主机测试使用的 Android JSON 库。之后用 `python3 -B tools/test_updates.py` 可离线复测。加 `--live` 会实际请求公开的 GitHub 版本接口。
-- `api_source.py` 只提取[固定提交的 Shevery API](https://github.com/HmnDev-Tech/Shevery-API/tree/f70b3ff0a7e83b98fb10578a1dc7f50121a4ff07) 的客户端源码和许可证，核对摘要后存到 `.deps/`。也可将 `SHEVERY_API` 指向同一提交的源码目录。构建不运行上游 Gradle 脚本。
-- 测试包位于 `build/test/`，使用临时签名。正式构建使用 `python3 -B tools/build.py`，产物、校验文件与构建清单位于 `dist/`。可通过 `LG_KEYSTORE` 和 `LG_SIGNING_PASS` 指定自己的签名，别名为 `linkguard`。macOS 也可使用 `--init-signing` 生成加密密钥库并用登录钥匙串管理口令。不要提交签名材料。
+- Rule tests need only Python and the JDK. For update tests, `--prepare` uses curl to download and verify a host-only Android JSON library. Run `python3 -B tools/test_updates.py` offline afterward. Add `--live` to query GitHub.
+- `api_source.py` extracts the client code and license from a [pinned Shevery API revision](https://github.com/HmnDev-Tech/Shevery-API/tree/f70b3ff0a7e83b98fb10578a1dc7f50121a4ff07), verifies the digest, and caches the files in `.deps/`. Alternatively, set `SHEVERY_API` to a checkout of that revision. The build skips upstream Gradle scripts.
+- Test APKs in `build/test/` use a temporary signature. Run `python3 -B tools/build.py` for a release build. The APK, checksums, and build manifest go to `dist/`. To use your own signing key, set `LG_KEYSTORE` and `LG_SIGNING_PASS` and use the alias `linkguard`. On macOS, `--init-signing` creates an encrypted keystore and stores its password in the login Keychain. Keep signing material out of version control.
 
-## 1.5 开源许可
+## License
 
-本项目版权归属 © 2026 zgat，使用 [GNU GPL 第 3 版](LICENSE)（仅限该版本，`GPL-3.0-only`）。可在应用的「关于与更新 → 开源许可」中离线查看许可原文。[Shevery API](https://github.com/HmnDev-Tech/Shevery-API) 遵循其 [MIT 许可证](third_party/Shevery-API-LICENSE.txt)。两份许可均随 APK 分发。编译用接口声明位于 `stubs/`，不会打包为运行时代码。
+Copyright © 2026 zgat. LinkGuard is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). Read it offline under **About and updates → Open-source license** (关于与更新 → 开源许可). The [Shevery API](https://github.com/HmnDev-Tech/Shevery-API) uses the [MIT License](third_party/Shevery-API-LICENSE.txt). The APK includes both licenses. The compile-time declarations in `stubs/` are excluded from the runtime code.
