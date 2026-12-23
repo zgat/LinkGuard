@@ -1,6 +1,6 @@
 # LinkGuard
 
-[Download latest](https://github.com/zgat/LinkGuard/releases/latest) · [All releases](https://github.com/zgat/LinkGuard/releases) · [Report an issue](https://github.com/zgat/LinkGuard/issues) · [Simplified Chinese](README.zh-CN.md)
+[Download latest](https://github.com/zgat/LinkGuard/releases/latest) · [All releases](https://github.com/zgat/LinkGuard/releases) · [Report an issue](https://github.com/zgat/LinkGuard/issues) · [简体中文](README.zh-CN.md)
 
 LinkGuard lets you decide when a link in a browser or app can open another Android app. Ask every time, block links by default, or set rules for specific apps. Rules, allowlists, and prompts stay on your device.
 
