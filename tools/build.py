@@ -101,9 +101,11 @@ def tests(t):
     dest = t / "test"
     dest.mkdir()
     run(JAVA/"bin/javac", "-encoding", "UTF-8", "-d",dest, ROOT/"app/src/guard/Rules.java",
-        ROOT/"app/src/guard/Policy.java", ROOT/"app/src/local/linkguard/app/AppChoices.java",
-        ROOT/"tests/PolicyTest.java", ROOT/"tests/AppChoicesTest.java", ROOT/"tests/GroupTest.java")
+        ROOT/"app/src/guard/Policy.java", ROOT/"app/src/guard/ShadeState.java",
+        ROOT/"app/src/local/linkguard/app/AppChoices.java", ROOT/"tests/PolicyTest.java",
+        ROOT/"tests/RedirectTest.java", ROOT/"tests/AppChoicesTest.java", ROOT/"tests/GroupTest.java")
     run(JAVA/"bin/java","-cp",dest,"guard.PolicyTest")
+    run(JAVA/"bin/java","-cp",dest,"guard.RedirectTest")
     run(JAVA/"bin/java","-cp",dest,"local.linkguard.app.AppChoicesTest")
     run(JAVA/"bin/java","-cp",dest,"guard.GroupTest")
 
@@ -159,7 +161,7 @@ def compile_app(t, src, upstream):
     if list((t/"dex").glob("*.dex")) != [dex]:
         raise ValueError("Expected a single DEX file")
     descriptors = output(BT/"dexdump","-l","plain",dex)
-    if re.search(r"Class descriptor\s*:\s*'L(?:android/app/(?:TaskStackListener|IActivityController)|androidx/annotation/)",descriptors):
+    if re.search(r"Class descriptor\s*:\s*'L(?:android/|androidx/annotation/)",descriptors):
         raise ValueError("Compile-only stubs must not ship")
     with zipfile.ZipFile(t/"unsigned.apk","a") as z:
         z.writestr(zipfile.ZipInfo("classes.dex"),dex.read_bytes(),compress_type=zipfile.ZIP_STORED)

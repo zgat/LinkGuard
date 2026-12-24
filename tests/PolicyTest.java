@@ -79,7 +79,12 @@ public final class PolicyTest {
         for(String excluded:List.of(X,"android","com.vendor.settings","com.example.home","com.android.settings"))
             ok(active.start(link(X,excluded,U),23)==Policy.PASS);
         ok(active.start(link(X,future,"content://example"),24)==Policy.PASS);
-        ok(active.start(new Policy.Request(X,future,"android.intent.action.MAIN","","",null,null),25)==Policy.PASS);
+        Policy.Request bareMain=new Policy.Request(X,future,"android.intent.action.MAIN","","",null,null);
+        // No component or package is ambiguous on its own. Here the same target
+        // already had a link denied at t=22, so the immediate fallback must stop.
+        ok(policy(dynamic,X).start(bareMain,25)==Policy.PASS);
+        ok(active.start(bareMain,25)==Policy.DENY);
+        ok(active.start(bareMain,22+Policy.FALLBACK_MS)==Policy.PASS);
         dynamic.put(X,future,Rules.ASK);
         ok(policy(dynamic,X).start(link(X,future,U),26)>0);
         dynamic.put("*","*",Rules.BLOCK);

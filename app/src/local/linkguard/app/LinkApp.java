@@ -42,7 +42,7 @@ public final class LinkApp extends Application {
             desired=store.getBoolean("enabled",false);
         } catch(IllegalArgumentException broken) { rules=new Rules(); desired=false; }
         args=new SheveryPrivilege.UserServiceArgs(new ComponentName(this,"guard.Guard"))
-                .daemon(true).debuggable(false).version(4).processNameSuffix("linkguard").tag("linkguard");
+                .daemon(true).debuggable(false).version(5).processNameSuffix("linkguard").tag("linkguard");
         SheveryPrivilege.addBinderDeadListener(() -> disconnected("WAIT"));
         SheveryPrivilege.addBinderReceivedListenerSticky(() -> connect(false));
         SheveryPrivilege.addPermissionResultListener((code,result) -> {
@@ -168,7 +168,11 @@ public final class LinkApp extends Application {
         if(busy) return getString(R.string.checking_state);
         if(running()) {
             String[] parts=state.split(" ");
-            return getString(R.string.session_counts,parts[1],parts[2]);
+            String summary=getString(R.string.session_counts,parts[1],parts[2]);
+            if (parts.length<5) return summary;
+            String shade="-".equals(parts[4])?getString(R.string.shade_unavailable)
+                    :getString(R.string.shade_passes,parts[4]);
+            return summary+"\n"+getString(R.string.direct_blocks,parts[3])+"  ·  "+shade;
         }
         switch(state) {
             case "AUTH":return getString(R.string.authorize_hint);

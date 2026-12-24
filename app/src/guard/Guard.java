@@ -28,6 +28,9 @@ public final class Guard extends IGuard.Stub {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final AtomicBoolean scheduled = new AtomicBoolean();
     private final AtomicInteger blocked = new AtomicInteger(), retries = new AtomicInteger();
+    private final AtomicInteger directBlocks = new AtomicInteger(), shadePasses = new AtomicInteger();
+    private final ShadeState shade = new ShadeState();
+    private AutoCloseable shadeObserver;
     private final Context client;
     private final int appUid;
     private volatile Policy policy;
@@ -90,7 +93,7 @@ public final class Guard extends IGuard.Stub {
                     registered=true;
                 }
                 phase="SYSTEM_LIST";
-                Policy nextPolicy = new Policy(os.systemApps(),os.home,next);
+                Policy nextPolicy = new Policy(os.systemApps(),os.home,next,shade);
                 phase="TOP";
                 String front = os.front();
                 // The grant panel can briefly leave the active task without a top
@@ -101,8 +104,14 @@ public final class Guard extends IGuard.Stub {
                         front=os.front();
                     }
                 }
-                if (interactive() && front==null) throw new IllegalStateException();
-                nextPolicy.foreground(interactive() ? front : null);
+                boolean awake=interactive();
+                if (awake && front==null) throw new IllegalStateException();
+                nextPolicy.foreground(awake ? front : null);
+                shade.interactive(awake);
+                if (shadeObserver==null) {
+                    try { shadeObserver=ShadeObserver.listen(os.context,shade); }
+                    catch (Exception | LinkageError unsupported) { shade.reset(); }
+                }
                 if (owner==null) {
                     phase="REGISTER";
                     if (!"none".equals(Platform.controller())) { stop("BUSY"); return problem; }
@@ -126,7 +135,10 @@ public final class Guard extends IGuard.Stub {
             }
         });
     }
-    private String counts() { return "ON "+blocked.get()+" "+retries.get(); }
+    private String counts() {
+        return "ON "+blocked.get()+" "+retries.get()+" "+directBlocks.get()+" "
+                +(shade.available()?Integer.toString(shadePasses.get()):"-");
+    }
     @Override public String status() {
         return call(() -> {
             if (owner==null || policy==null) return problem;
@@ -163,6 +175,9 @@ public final class Guard extends IGuard.Stub {
         }
         if (observing) try { os.observe(tasks,false); } catch(Exception ignored) {}
         if (registered) try { os.context.unregisterReceiver(screen); } catch(Exception ignored) {}
+        if (shadeObserver!=null) try { shadeObserver.close(); } catch(Exception | LinkageError ignored) {}
+        shadeObserver=null;
+        shade.reset();
         registered=observing=false;
     }
     // Android can call while holding the activity manager lock. Make no outbound
@@ -171,16 +186,24 @@ public final class Guard extends IGuard.Stub {
         @Override public boolean activityStarting(Intent i,String dest) {
             try {
                 Policy p=policy;
-                if (p!=null && i!=null && i.getData()!=null) {
-                    String from=p.front();
-                    Policy.Request r=new Policy.Request(from,dest,i.getAction(),i.getDataString(),
-                            i.getComponent()==null ? "" : i.getComponent().flattenToString(),
-                            i.getType(),i.getCategories());
-                    long time=now();
-                    int choice=p.start(r,time);
+                // Our own confirmation has no URI. Never let a rule block its UI.
+                if (p!=null && i!=null && !(Platform.APP.equals(dest) && i.getData()==null)) {
+                    String from;
+                    int choice;
+                    long time;
+                    synchronized (p) {
+                        time=now();
+                        from=p.front();
+                        Policy.Request r=new Policy.Request(from,dest,i.getAction(),i.getDataString(),
+                                i.getComponent()==null ? "" : i.getComponent().flattenToString(),
+                                i.getType(),i.getCategories(),i.getPackage(),i.getIdentifier());
+                        choice=p.start(r,time);
+                    }
                     if (choice==Policy.GRANTED) retries.incrementAndGet();
+                    else if (choice==Policy.FROM_SHADE) shadePasses.incrementAndGet();
                     else if (choice!=Policy.PASS) {
                         blocked.incrementAndGet();
+                        if (i.getData()==null) directBlocks.incrementAndGet();
                         if (choice>0) handler.post(() -> ask(p,choice,from,dest,time));
                         return false;
                     }
@@ -218,14 +241,17 @@ public final class Guard extends IGuard.Stub {
         Policy p=policy;
         if (p==null) return;
         try {
-            String front=interactive()?os.front():null;
+            boolean awake=interactive();
+            shade.interactive(awake);
+            String front=awake?os.front():null;
             if (!Platform.CONFIRMING.equals(front)) p.foreground(front);
             p.expire(now());
-        } catch (Exception ignored) { p.foreground(null); }
+        } catch (Exception ignored) { shade.interactive(false); p.foreground(null); }
     }
     private final BroadcastReceiver screen=new BroadcastReceiver() {
         @Override public void onReceive(Context c,Intent i) {
             if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) {
+                shade.interactive(false);
                 Policy p=policy;
                 if (p!=null) p.foreground(null);
             } else schedule();

@@ -1,8 +1,8 @@
 # LinkGuard
 
-[Download latest](https://github.com/zgat/LinkGuard/releases/latest) · [All releases](https://github.com/zgat/LinkGuard/releases) · [Report an issue](https://github.com/zgat/LinkGuard/issues) · [简体中文](README.zh-CN.md)
+[Download stable](https://github.com/zgat/LinkGuard/releases/latest) · [Test 1.0.6](https://github.com/zgat/LinkGuard/releases/tag/v1.0.6) · [All releases](https://github.com/zgat/LinkGuard/releases) · [Report an issue](https://github.com/zgat/LinkGuard/issues) · [简体中文](README.zh-CN.md)
 
-LinkGuard lets you decide when a link in a browser or app can open another Android app. Ask every time, block links by default, or set rules for specific apps. Rules, allowlists, and prompts stay on your device.
+LinkGuard lets you decide when one Android app can open another through a link or a direct launch. Ask every time, block by default, or set rules for specific apps. Rules, allowlists, and prompts stay on your device.
 
 LinkGuard requires Android 13 or later and [Shevery](https://github.com/HmnDev-Tech/Shevery) running in ADB mode. It uses non-public Android interfaces, so compatibility varies by device and system version. You can keep your default browser. No extra module, device owner privileges, or accessibility service is required.
 
@@ -21,9 +21,11 @@ After a reboot, reconnect Shevery’s ADB service, open LinkGuard, and tap **Ref
 
 ### Check for updates
 
+Version 1.0.6 is a pre-release for testing direct launches and notification taps. Download it from [the 1.0.6 release page](https://github.com/zgat/LinkGuard/releases/tag/v1.0.6). The in-app update check lists stable releases only.
+
 Under **About and updates**, tap **Check for updates**. LinkGuard queries the [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) for the latest stable release, compares the three version components numerically, and checks for a matching APK. Tap **View new version** to open the release page. You control the download and installation.
 
-The official application ID is `local.linkguard.app`. Versions 1.0.1, 1.0.2, 1.0.3, and 1.0.4 signed with the same certificate can be updated in place while keeping your rules. A build signed with a different key cannot replace the official app. Use the Android SDK command `apksigner verify --print-certs <apk>` to check the signing certificate.
+The official application ID is `local.linkguard.app`. To upgrade from versions 1.0.1 through 1.0.5 signed with the same certificate, install 1.0.6 over the existing app to keep your rules. Open LinkGuard and tap **Refresh** to check for **Active**. A build signed with a different key cannot replace the official app. Use `apksigner verify --print-certs <apk>` to check the signing certificate.
 
 ```text
 SHA-256  94594395a5015197e901a862a8422bccace9f3cced2cdeac0213ef4c04938e2a
@@ -33,13 +35,13 @@ SHA-256  94594395a5015197e901a862a8422bccace9f3cced2cdeac0213ef4c04938e2a
 
 ### How LinkGuard decides
 
-LinkGuard allows the launcher, exempt system components, and links within the same app. For other recognized cross-app links, the first matching row wins.
+LinkGuard allows the launcher, exempt system components, actions within the same app, and recognized notification taps. For other managed launches, the first matching row wins.
 
 | Priority | Setting | Behavior |
 | --- | --- | --- |
 | 1 | App rules | Ask every time, block, or always allow for the selected sources and destinations. |
-| 2 | Source and destination allowlists | Allow a link if it starts in a listed source or opens a listed destination. You can edit each list separately. |
-| 3 | Global default | Tap **Cross-app links** to ask or block for all remaining links. |
+| 2 | Source and destination allowlists | Allow a launch from a listed source or to a listed destination. You can edit each list separately. |
+| 3 | Global default | Tap **Cross-app launches** to ask or block for the remaining links and direct app opens. |
 
 App rules match in this order, regardless of when you saved them.
 
@@ -51,6 +53,13 @@ App rules match in this order, regardless of when you saved them.
 **All sources → all apps** takes priority over both allowlists. Use the global default if you want your allowlists to apply.
 
 For example, to let your browser open other apps except a shopping app, add the browser to the source allowlist and block the browser → shopping app pair. To allow a specific sign-in flow, allow only the pair involved in that flow.
+
+### Direct launches and notifications
+
+- The global default covers links and requests that name a destination package or component without a URI or MIME type and use `MAIN`, `VIEW`, or no action. App rules also cover app-defined actions for such launches. To check these from Bilibili, choose **Bilibili → All apps → Ask every time**. A specific destination rule still takes priority.
+- A single tap can issue several requests. While a prompt is open, LinkGuard blocks follow-up launches covered by the check without stacking prompts. After **Keep blocking**, a timeout or a direct block, it silently blocks matching linkless retries to the same destination for 3 seconds while the source stays in front. A fresh link can still prompt.
+- On supported systems, the first launch while the notification shade is expanded or within 350 ms of it closing can bypass the rules for the app underneath. LinkGuard infers this from the system window. A background request can use that opportunity, and a heads-up notification or a delayed launch may be missed.
+- Tap **Refresh** to see how many blocked requests had no link and how many launches were allowed via the shade. **Shade detection unavailable** means ordinary rules still apply to notification taps. Counts describe requests, so one tap can count more than once.
 
 ### Select and edit apps
 
@@ -68,14 +77,15 @@ Both allowlists support search, bulk selection, and selection review. Uncheck an
 
 Android requires an immediate decision. LinkGuard blocks the initial request and then displays a prompt. The request stays blocked if you do nothing for 20 seconds.
 
-**Allow once** applies to the next matching request with the same foreground app, destination, link, and launch parameters. An automatic retry can use the allowance. It expires after 15 seconds, when the foreground app changes, or when the screen locks. If a page generates a different link each time, consider a specific app rule. LinkGuard never replays external links as the ADB user.
+**Allow once** applies to the next request with the same foreground app, destination, link if present, and matching launch parameters. Android hides private extras, so two pages reached through the same component without a link can look identical. An automatic retry can use the allowance. It expires after 15 seconds, when the foreground app changes, or when the screen locks. LinkGuard never replays external links as the ADB user.
 
 Before revoking Shevery access or uninstalling, tap **Pause interception** and wait for **Paused**.
 
 ## Compatibility and privacy
 
 - The rules UI and interception service in 1.0.2 were tested on the primary profile of a OnePlus 15 running ColorOS 17 and Shevery 15.0.r1152. Meeting the Android version requirement alone does not guarantee compatibility.
-- The [Android launch callback](https://android.googlesource.com/platform/frameworks/base/+/793b7f8/core/java/android/app/IActivityController.aidl) provides the destination package and a limited launch request. LinkGuard infers the source from the foreground app. Split screen, background launches, notifications, launcher transitions, and rapid redirects can lead to missed or misattributed requests. Direct launches without a recognizable link, navigation within a page, file sharing, calls, and texts are outside the default checks.
+- The [Android launch callback](https://android.googlesource.com/platform/frameworks/base/+/793b7f8/core/java/android/app/IActivityController.aidl) provides the destination package and a limited request. LinkGuard infers the source from the foreground app. Split screen, background launches and fast switches can cause mistakes. Navigation within a page, standard file sharing, calls and texts are outside these checks. A mini program or SDK that opens content without an observable activity launch may bypass interception.
+- The Shevery service checks the display, window owner UID, window type and input flags to recognize the notification shade. It reads no notification text or touch events and requires no notification access. Detection depends on the device’s window implementation.
 - Android has one system-wide launch controller. LinkGuard checks availability before starting and releases the controller only if it still owns it. Avoid running other launch monitors at the same time.
 - Rules live in private app storage. Interception and allowlist checks run locally. The service temporarily holds links and launch parameters in memory for one-time allowances. It keeps no browsing history. Counters cover only the current service session.
 - LinkGuard requests Shevery API access and internet access. Only a manual update check sends an anonymous HTTPS request to `api.github.com/repos/zgat/LinkGuard/releases/latest`. GitHub sees your IP address and the fixed `LinkGuard-Android` user agent. The request omits device IDs, installed version, app list, rules, links, and counters. Android handles opening the release page when you choose to view it.

@@ -109,6 +109,11 @@ public final class Rules {
                 (sourceAllow.contains(LEGACY_OTHERS) && group(from)==8);
     }
     public int decide(String from,String to) {
+        return decide(from,to,false);
+    }
+    // Custom actions outside a redirect may be login or SDK hand-offs.
+    // Only extend an explicit app rule to those, never the global default.
+    int decide(String from,String to,boolean requireAppRule) {
         if(from==null || to==null || from.equals(to))return ALLOW;
         // Specific source wins first, then specific target. Insertion order never breaks a tie.
         int sourceRule=0,targetRule=0,anyRule=0;
@@ -125,7 +130,7 @@ public final class Rules {
         if(sourceRule!=0)return sourceRule;
         if(targetRule!=0)return targetRule;
         if(anyRule!=0)return anyRule;
-        return whitelisted(from,to)?ALLOW:mode;
+        return requireAppRule || whitelisted(from,to)?ALLOW:mode;
     }
     public long existing(Group incoming) {
         long n=0;
