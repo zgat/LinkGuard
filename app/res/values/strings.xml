@@ -112,7 +112,8 @@
     <string name="update_hint">"Only manual checks contact GitHub. Rules and browsing history stay private."</string>
     <string name="releases">"Releases"</string>
     <string name="check_updates">"Check for updates"</string>
-    <string name="license">"Open-source license"</string>
+    <string name="license">"Licenses"</string>
+    <string name="license_summary">"© 2026 zgat · Noncommercial · No Claude"</string>
     <string name="checking_release">"Checking…"</string>
     <string name="query_release">"Checking GitHub for the latest stable release…"</string>
     <string name="view_new">"View new version"</string>
@@ -125,7 +126,7 @@
     <string name="timeout">"Connection timed out. Check your network and try again."</string>
     <string name="invalid_release">"Cannot read version information. Check the releases page."</string>
     <string name="offline">"Cannot reach GitHub. Check your network and try again."</string>
-    <string name="license_intro">"LinkGuard © 2026 zgat\nGNU GPL version 3 only. This software comes with no warranty.\n\n"</string>
+    <string name="license_intro">"LinkGuard © 2026 zgat\nCommercial use requires prior written permission. Anthropic and parties covered by the No Claude exclusion receive no rights.\n\n"</string>
     <string name="license_error">"Unable to read the bundled licenses"</string>
     <string name="source_code">"Source code"</string>
     <string name="close">"Close"</string>

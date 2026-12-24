@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: LicenseRef-LinkGuard-Noncommercial-NoClaude-1.0
 package local.linkguard.app;
 
 import android.app.Dialog;
@@ -42,7 +42,7 @@ final class UpdatePanel {
         host.weight(check);
         LinearLayout notices=host.row(parent);
         host.gap(notices,6);
-        TextView license=host.label(notices,"© 2026 zgat · GPL-3.0-only",12,host.muted,false);
+        TextView license=host.label(notices,host.getString(R.string.license_summary),12,host.muted,false);
         host.weight(license);
         host.button(notices,host.getString(R.string.license),false,v->showNotices());
     }

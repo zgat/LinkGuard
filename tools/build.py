@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: LicenseRef-LinkGuard-Noncommercial-NoClaude-1.0
 """Build and verify LinkGuard. This script does not install APKs or publish releases."""
 import argparse
 import hashlib

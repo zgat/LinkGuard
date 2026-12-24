@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: LicenseRef-LinkGuard-Noncommercial-NoClaude-1.0
 """Run the release client on a JDK with a test-only Android JSON implementation."""
 import argparse
 import hashlib

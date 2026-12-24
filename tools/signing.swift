@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: LicenseRef-LinkGuard-Noncommercial-NoClaude-1.0
 // Invoked by build.py. The signing secret only crosses pipes between local processes.
 import Foundation
 import Security

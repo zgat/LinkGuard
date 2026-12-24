@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-License-Identifier: LicenseRef-LinkGuard-Noncommercial-NoClaude-1.0 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="local.linkguard.app" android:versionCode="6" android:versionName="1.0.5">
     <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="36" />

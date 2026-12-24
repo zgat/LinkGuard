@@ -112,7 +112,8 @@
     <string name="update_hint">"仅在手动检查时连接 GitHub，不发送规则或浏览记录。"</string>
     <string name="releases">"发布页面"</string>
     <string name="check_updates">"检查更新"</string>
-    <string name="license">"开源许可"</string>
+    <string name="license">"使用许可"</string>
+    <string name="license_summary">"© 2026 zgat · 禁止商用 · No Claude"</string>
     <string name="checking_release">"检查中…"</string>
     <string name="query_release">"正在查询 GitHub 最新正式版…"</string>
     <string name="view_new">"查看新版"</string>
@@ -125,7 +126,7 @@
     <string name="timeout">"连接超时，请检查网络后重试。"</string>
     <string name="invalid_release">"无法识别版本信息，请查看发布页面。"</string>
     <string name="offline">"无法连接 GitHub，请检查网络后重试。"</string>
-    <string name="license_intro">"LinkGuard © 2026 zgat\nGNU GPL 版本 3（仅限该版本）。本软件不提供任何担保。\n\n"</string>
+    <string name="license_intro">"LinkGuard © 2026 zgat\n未经事先书面授权，禁止商用。No Claude 条款不向 Anthropic 及条款列明的其他主体授予使用权。\n\n"</string>
     <string name="license_error">"暂时无法读取内置许可文件"</string>
     <string name="source_code">"项目源码"</string>
     <string name="close">"关闭"</string>

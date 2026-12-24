@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: LicenseRef-LinkGuard-Noncommercial-NoClaude-1.0
 """Pinned public Shevery client sources. No Gradle plugins or upstream build scripts run."""
 import hashlib
 import os

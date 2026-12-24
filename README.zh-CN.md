@@ -89,6 +89,10 @@ python3 -B tools/build.py --test-apk
 - `api_source.py` 只提取[固定提交的 Shevery API](https://github.com/HmnDev-Tech/Shevery-API/tree/f70b3ff0a7e83b98fb10578a1dc7f50121a4ff07) 的客户端源码和许可证，核对摘要后存到 `.deps/`。也可将 `SHEVERY_API` 指向同一提交的源码目录。构建不运行上游 Gradle 脚本。
 - 测试包位于 `build/test/`，使用临时签名。正式构建使用 `python3 -B tools/build.py`，产物、校验文件与构建清单位于 `dist/`。可通过 `LG_KEYSTORE` 和 `LG_SIGNING_PASS` 指定自己的签名，别名为 `linkguard`。macOS 也可使用 `--init-signing` 生成加密密钥库并用登录钥匙串管理口令。不要提交签名材料。
 
-## 开源许可
+## 使用许可
 
-本项目版权归属 © 2026 zgat，使用 [GNU GPL 第 3 版](LICENSE)（仅限该版本，`GPL-3.0-only`）。可在应用的「关于与更新 → 开源许可」中离线查看许可原文。[Shevery API](https://github.com/HmnDev-Tech/Shevery-API) 遵循其 [MIT 许可证](third_party/Shevery-API-LICENSE.txt)。两份许可均随 APK 分发。编译用接口声明位于 `stubs/`，不会打包为运行时代码。
+版权所有 © 2026 zgat。[LinkGuard 许可](LICENSE)允许出于非商业目的使用、修改和分发原创代码及文档。**未经事先书面授权，禁止商用。** No Claude 条款不向 Anthropic、其关联方及代表其行事的主体授权。独立用户在许可范围内可自行选择工具。
+
+分发安装包时，须附上许可、注明改动，并按相同条款提供对应的源码和构建脚本。已按 GPL-3.0-only 发布的旧版本继续适用原许可。
+
+在「关于与更新 → 使用许可」中可离线查看许可原文。[Shevery API](https://github.com/HmnDev-Tech/Shevery-API) 保留其 [MIT 许可](third_party/Shevery-API-LICENSE.txt)。两份许可均随 APK 分发。编译用接口声明位于 `stubs/`，不会打包为运行时代码。

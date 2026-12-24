@@ -100,4 +100,8 @@ python3 -B tools/build.py --test-apk
 
 ## License
 
-Copyright © 2026 zgat. LinkGuard is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). Read it offline under **About and updates → Open-source license**. The [Shevery API](https://github.com/HmnDev-Tech/Shevery-API) uses the [MIT License](third_party/Shevery-API-LICENSE.txt). The APK includes both licenses. The compile-time declarations in `stubs/` are excluded from the runtime code.
+Copyright © 2026 zgat. The [LinkGuard license](LICENSE) permits noncommercial use, modification and distribution of the original code and documentation. **Commercial use requires prior written permission.** The No Claude clause excludes Anthropic, its affiliates and parties acting on their behalf. Independent users may choose their own tools for permitted uses.
+
+When sharing a build, include the license, identify changes and provide its corresponding source and build scripts under the same terms. Earlier GPL-3.0-only versions keep their original license.
+
+Open **About and updates → Licenses** to read the terms offline. The [Shevery API](https://github.com/HmnDev-Tech/Shevery-API) retains its [MIT license](third_party/Shevery-API-LICENSE.txt). The APK includes both licenses. The compile-time declarations in `stubs/` are excluded from the runtime code.
