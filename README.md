@@ -21,6 +21,8 @@ After rebooting, restart the ADB service in standard mode or enable interception
 
 ### Check for updates
 
+**Already using 1.0.9?** If you installed the original APK (version code 10), manually download the revised APK (version code 11) and install it over the existing app to keep your rules. Both builds use the same version name, so the in-app check will not offer this update. The revised prompt explains how to retry and no longer shows a separate message if the link fails to open.
+
 You can install 1.0.9 over official versions 1.0.1 through 1.0.8 without removing your rules. Compared with 1.0.5, the new version declares the Shizuku permission for standard mode. Root access remains optional.
 
 Under **About and updates**, tap **Check for updates**. LinkGuard queries the [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) for the latest stable release, compares the three version components numerically, and checks for a matching APK. Tap **View new version** to open the release page. You control the download and installation.
@@ -90,7 +92,7 @@ Android requires an immediate decision. LinkGuard blocks the initial request and
 
 A browser may need to pass the approved link to its own tab. Version 1.0.9 allows this internal handoff once without prompting again.
 
-**Settings → Allow a retry within 10 seconds** is on by default in both modes. This separate 10-second window starts when you tap **Allow once**. If the approval is still unused, repeat the action in the original app with the same destination app and entry point. A direct launch, an automatic retry and a manual retry all share one approval. Switching foreground apps or locking the screen cancels it. With retries off, LinkGuard only tries to open the link directly. Launches it cannot recreate stay blocked.
+**Settings → Allow a retry within 10 seconds** is on by default in both modes. The prompt explains how to retry. If nothing opens after you tap **Allow once**, repeat the action in the original app within 10 seconds. This window starts when you tap **Allow once** and applies only to the same destination app and entry point. A direct launch, an automatic retry and a manual retry all share one approval. Switching foreground apps or locking the screen cancels it. With retries off, LinkGuard only tries to open the link directly. Launches it cannot recreate stay blocked.
 
 Choose a scope under **Retry matching**.
 

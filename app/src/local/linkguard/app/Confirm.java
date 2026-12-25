@@ -20,7 +20,6 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 import guard.Policy;
 import guard.Replay;
 
@@ -70,8 +69,9 @@ public final class Confirm extends Activity {
         text(panel,getString(canAllow ? R.string.open_question : R.string.no_replay_title,dest),22,fg,10);
         text(panel,getString(R.string.foreground) + from,15,fg,14);
         text(panel,getString(R.string.package_name) + target,13,sub,4);
-        int hint = offerReplay ? R.string.open_hint_once
-                : retryEnabled ? R.string.allow_hint_once : R.string.retry_disabled_hint;
+        int hint = offerReplay
+                ? (retryEnabled ? R.string.open_hint_once : R.string.open_hint_no_retry)
+                : (retryEnabled ? R.string.allow_hint_once : R.string.retry_disabled_hint);
         text(panel,getString(hint),14,sub,12);
         text(panel,getString(R.string.prompt_timeout_hint),14,sub,6);
         LinearLayout row = new LinearLayout(this);
@@ -134,14 +134,11 @@ public final class Confirm extends Activity {
             try {
                 Intent launch=LinkOpener.resolve(getPackageManager(),source,target,link);
                 if (launch!=null && hasWindowFocus() && !locked()) startActivity(launch);
-                else openFailed();
-            } catch (RuntimeException unavailable) { openFailed(); }
+            } catch (RuntimeException unavailable) {
+                // The prompt already explains whether the original app can retry.
+            }
         }
         finish();
-    }
-    private void openFailed() {
-        Toast.makeText(this,retryEnabled ? R.string.open_failed : R.string.open_failed_blocked,
-                Toast.LENGTH_LONG).show();
     }
     private void send(int code) {
         if (reply != null) {

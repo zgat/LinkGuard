@@ -23,7 +23,7 @@
     <string name="add_rule">"＋ 添加规则"</string>
     <string name="rule_priority">"先匹配具体来源，再匹配具体目标。指定规则优先于白名单和全局默认，也检查直接启动应用组件的请求，可能影响登录或支付。"</string>
     <string name="how_to">"如何放行"</string>
-    <string name="retry_hint">"点「允许一次」后，管家会尝试直接打开原链接。无法直接打开时，按「设置」中的重试选项处理。"</string>
+    <string name="retry_hint">"点「允许一次」后，管家会尝试直接打开原链接。可在「设置」中调整重试方式。"</string>
     <string name="limits">"管家根据前台应用判断来源。识别到通知点击，或从 ColorOS 智能侧边栏、游戏助手点击应用图标时，可跳过前台应用的规则。分屏、后台请求和快速切换应用时可能误判或漏过。"</string>
     <string name="privacy">"规则仅保存在本机，管家不记录网址。重启后请重新开启服务，确认显示「正在拦截」。卸载前请先暂停。"</string>
     <string name="test_chrome">"测试 Chrome 空白页"</string>
@@ -102,10 +102,9 @@
     <string name="no_replay_title">"已拦截前往%1$s的跳转"</string>
     <string name="foreground">"前台应用  "</string>
     <string name="package_name">"目标包名  "</string>
-    <string name="open_hint_once">"允许后，管家会尝试直接打开原链接，仅限这一次。"</string>
-    <string name="allow_hint_once">"无法还原目标页面。允许后，请在 10 秒内回到原应用再点一次。应用自动重试也会用掉这次许可。"</string>
-    <string name="open_failed">"无法直接打开，请在 10 秒内回到原应用再点一次。"</string>
-    <string name="open_failed_blocked">"无法直接打开。已关闭 10 秒重试，本次跳转仍被拦截。"</string>
+    <string name="open_hint_once">"允许后，管家会尝试直接打开原链接。若没有跳转，请在 10 秒内再次点击跳转即可。"</string>
+    <string name="open_hint_no_retry">"允许后，管家会尝试直接打开原链接。重试已关闭。"</string>
+    <string name="allow_hint_once">"点「允许一次」后，请在 10 秒内回到原应用再点一次。应用自动重试也会用掉这次许可。"</string>
     <string name="retry_disabled_hint">"管家无法还原目标页面。若要允许这类跳转，请在管家「设置」中开启「允许在 10 秒内重试」，再回原应用点击。"</string>
     <string name="prompt_timeout_hint">"倒计时结束后，弹窗自动关闭并保持拦截。"</string>
     <string name="keep_blocking">"保持拦截（%1$d 秒）"</string>
