@@ -1,10 +1,10 @@
 # 跳转管家 LinkGuard
 
-[下载正式版](https://github.com/zgat/LinkGuard/releases/latest) · [试用 1.0.6](https://github.com/zgat/LinkGuard/releases/tag/v1.0.6) · [查看发布记录](https://github.com/zgat/LinkGuard/releases) · [反馈问题](https://github.com/zgat/LinkGuard/issues) · [English](README.md)
+[下载正式版](https://github.com/zgat/LinkGuard/releases/latest) · [试用 1.0.7](https://github.com/zgat/LinkGuard/releases/tag/v1.0.7) · [查看发布记录](https://github.com/zgat/LinkGuard/releases) · [反馈问题](https://github.com/zgat/LinkGuard/issues) · [English](README.md)
 
 跳转管家让你决定一个应用能否通过链接或直接启动的方式打开另一个应用。可以全局询问、直接拦截，也可以按来源和目标单独设置。规则、白名单和确认窗口都由本机应用管理。
 
-安装需要 Android 13 及以上版本，拦截依赖 [Shevery](https://github.com/HmnDev-Tech/Shevery) 的 ADB 模式。应用使用 Android 非公开接口，实际兼容性取决于系统版本和厂商实现。无需安装额外模块、更换默认浏览器、授予设备所有者或开启无障碍服务。
+需要 Android 13 及以上版本的主用户环境。1.0.7 预发布版支持两种模式。普通模式使用 [Shizuku](https://shizuku.rikka.app/guide/setup/) 或 [Shevery](https://github.com/HmnDev-Tech/Shevery) 的 ADB 服务，增强模式单独申请 Root 授权。两种模式都使用 Android 非公开接口，兼容性取决于设备。无需安装额外模块、更换默认浏览器或开启无障碍服务。
 
 ## 安装、启用与更新
 
@@ -12,20 +12,20 @@
 
 跳转管家默认跟随 Android 系统语言列表，支持简体中文和英文。没有匹配语言时显示英文。在「设置 → 语言」中可以单独选择应用语言，也可以选「跟随系统」恢复自动选择。
 
-1. 在 [GitHub Releases](https://github.com/zgat/LinkGuard/releases/latest) 下载对应版本的 `LinkGuard-<version>.apk`。同一发布页的 `SHA256SUMS` 可用于校验文件。
-2. 在 Shevery 中启动 ADB 服务。打开跳转管家，点「授权 Shevery」。这是高权限授权，管理器授予的能力可能超出用户服务的使用范围。
-3. 点「开启拦截」，确认显示「正在拦截」。初次安装的全局默认为「每次询问」。
-4. 点「测试 Chrome 空白页」验证拦截。选择「保持拦截」会停留在原应用。选择「允许一次」后，在 15 秒内再点一次同一按钮即可测试放行。
+1. 体验下列功能，请下载预发布版 [LinkGuard-1.0.7.apk](https://github.com/zgat/LinkGuard/releases/download/v1.0.7/LinkGuard-1.0.7.apk)。如需正式版，请前往 [GitHub Releases](https://github.com/zgat/LinkGuard/releases/latest)。可用同一发布页的 `SHA256SUMS` 校验安装包。
+2. 使用**普通模式**时，保持「Root 增强模式」关闭。启动一个支持 Shizuku API 13 及以上版本的管理器，点「授权 Shizuku / Shevery」，再点「开启拦截」。即使手机已有 Root，普通模式也请选择管理器的 ADB 启动方式。
+3. 如果希望脱离 ADB 运行，可改用**增强模式**。打开「Root 增强模式」，点「授权 Root 并开启」，在 [KernelSU](https://kernelsu.org/guide/app-profile.html) 等管理器中允许跳转管家使用超级用户权限。Root 授权范围较广，请按需开启。切换模式会先暂停拦截并保留规则。只切换开关不会申请 Root。
+4. 确认显示「正在拦截」。在「每次询问」模式下，点「测试 Chrome 空白页」。选「保持拦截」会停留在原应用。如果 Chrome 有匹配的公开入口，点「允许一次」即可直接打开空白页。
 
-重启后先让 Shevery 的 ADB 服务连接，再打开跳转管家，点「刷新」检查状态。停止服务、撤销授权、系统清理进程或其他工具占用启动检查接口都可能中断保护。若未恢复，确认没有其他工具使用该接口，再点「重新应用」。
+手机重启后，普通模式请重新连接 ADB 服务，增强模式请重新开启拦截。跳转管家进程退出后，Root 服务也会停止。拒绝授权后拦截保持关闭，可以手动切回普通模式。点「刷新」核对当前状态。如果其他工具占用了启动检查接口，请先停止占用，再点「重新应用」。
 
 ### 检查更新
 
-1.0.6 是用于测试直接启动和通知点击的预发布版，请从 [1.0.6 发布页](https://github.com/zgat/LinkGuard/releases/tag/v1.0.6)下载。应用内检查更新只显示正式版。
+应用内检查更新只显示正式版。请手动下载 [1.0.7 预发布版](https://github.com/zgat/LinkGuard/releases/tag/v1.0.7)，体验直接打开链接、切换授权模式，以及重试和系统通知横幅两项新设置。
 
 打开「关于与更新」，点「检查更新」。应用从 [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) 查询最新正式版，按数字比较三段版本号，并检查发布中是否有对应的 APK。发现新版本后点「查看新版」，从发布页下载并确认安装。不会自动下载或安装。
 
-正式包的应用 ID 为 `local.linkguard.app`。从同签名的 1.0.1 至 1.0.5 升级时，直接覆盖安装 1.0.6 即可保留规则。打开跳转管家，点「刷新」确认显示「正在拦截」。签名不同的自编译包不能直接覆盖。可通过 `apksigner verify --print-certs <apk>` 核对发布签名证书。
+正式包的应用 ID 为 `local.linkguard.app`。用相同签名的新版本覆盖安装可保留原规则。打开跳转管家，点「刷新」确认显示「正在拦截」。签名不同的自编译包不能直接覆盖。可通过 `apksigner verify --print-certs <apk>` 核对发布签名证书。
 
 ```text
 SHA-256  94594395a5015197e901a862a8422bccace9f3cced2cdeac0213ef4c04938e2a
@@ -47,12 +47,13 @@ SHA-256  94594395a5015197e901a862a8422bccace9f3cced2cdeac0213ef4c04938e2a
 
 例如，想让浏览器里的链接照常打开其他应用，但仍拦住浏览器跳购物应用，可以把浏览器加入来源白名单，再为它和对应的购物应用添加「直接拦截」规则。若只想放行特定的登录流程，可以只为发起登录的应用和登录目标设置组合，避免扩大放行范围。
 
-### 直接启动和通知栏
+### 直接启动、通知栏和横幅
 
 - 全局默认检查跨应用链接，也检查指定目标包或组件、不带链接和 MIME 类型的 `MAIN`、`VIEW` 或无动作名的启动请求。指定应用规则还会检查这类启动中的应用自定义动作。例如，想让哔哩哔哩通过这些方式打开其他应用前也询问，可设「哔哩哔哩 → 所有应用 → 每次询问」。已有的具体目标规则仍然优先。
 - 点一次链接可能触发多个请求。询问期间，受管的后续启动会被拦下，不叠加弹窗。点「保持拦截」、询问超时或命中「直接拦截」后，只要来源仍在前台，3 秒内向同一目标补发的无链接启动会被静默拦截。重新点击链接仍可触发询问。
-- 在支持的系统上，通知栏展开期间或收起后 350 毫秒内的首个启动请求可以跳过下层应用的规则。该判断依赖系统窗口状态。后台请求可能占用这次机会，横幅通知或延迟启动也可能识别不到。
-- 点「刷新」可以查看「无链接拦截」和「通知栏放行」次数。若显示「通知栏识别不可用」，通知点击仍可能命中普通规则。次数按请求统计，一次点击可能触发多次拦截。
+- 「设置 → 放行系统通知横幅」默认开启。例如，全屏看哔哩哔哩时点微信横幅，管家识别到横幅启动后会直接放行，哔哩哔哩自己的链接仍按规则处理。关闭后，横幅跳转也按普通规则处理。这个开关不影响下拉通知栏。
+- 在支持的系统上，通知栏每次展开、横幅每次出现，最多放行一个启动请求，收起后最多保留 350 毫秒。无法取得启动归属时，只对符合标准窗口特征的横幅短暂放行，最长 10 秒。后台跳转可能占用这次机会，厂商自定义横幅或延迟启动也可能识别不到。
+- 点「刷新」可分别查看「无链接拦截」「通知栏放行」和「横幅放行」次数。若显示「通知栏和横幅识别不可用」，通知点击仍可能命中普通规则。次数按请求统计，一次点击可能触发多次拦截。
 
 ### 批量选择和调整
 
@@ -70,18 +71,25 @@ SHA-256  94594395a5015197e901a862a8422bccace9f3cced2cdeac0213ef4c04938e2a
 
 系统要求立即作出启动决定。需要询问时，服务先拒绝本次请求，再显示确认窗口。20 秒不操作按拒绝处理。
 
-「允许一次」只对同一前台应用、目标、链接（如有）和匹配的启动参数生效。Android 会隐藏附加参数，没有链接时，同一个组件打开的不同页面可能无法区分。下一次匹配请求会消耗许可，包括应用自己的自动重试。来源切换、锁屏或超过 15 秒会使许可失效。不会以 ADB 身份重放外部链接。
+点「允许一次」，管家会尝试直接打开支持的公开链接。确认后，管家以普通应用身份核对原目标应用和组件能否接收这个链接，再向该组件发出新的 `VIEW` 请求。不转发原请求的私有参数、URI 授权或启动标志。高权限服务不会代开外部链接。
 
-停用或卸载前，请先点「暂停拦截」，确认显示「已暂停」后再撤销 Shevery 授权或卸载。
+「设置 → 允许在 15 秒内重试」同时适用于普通模式和增强模式。
+
+- **开启（默认）**。无法直接打开时，点「允许一次」后请在 15 秒内回到原应用再点一次。原应用的自动重试和管家的直接打开共用一次许可，先匹配的请求会用掉它。切换前台应用或锁屏会取消许可。
+- **关闭**。能直接打开的链接仍可点「允许一次」。无法还原目标页面时，询问窗口只显示拦截说明和「知道了」。直接打开失败也不会给原应用留下重试许可。
+
+微信小程序、登录和支付可能依赖原调用方或额外参数。两种模式下，Android 都会[从启动回调中移除私有参数](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/services/core/java/com/android/server/wm/ActivityStarter.java#1330)。同一个组件打开的不同页面没有链接时可能无法区分。Root 可以省去 ADB 连接，仍然无法恢复这些隐藏参数。
+
+停用或卸载前，请先点「暂停拦截」，确认显示「已暂停」后再撤销授权或卸载。要撤销超级用户权限，请在 Root 管理器中操作。
 
 ## 适用范围和隐私
 
 - 1.0.2 的规则界面和拦截服务已在一加 15、ColorOS 17、Shevery 15.0.r1152 的主用户上测试。Android 版本满足安装条件并不保证设备兼容。
 - [Android 启动回调](https://android.googlesource.com/platform/frameworks/base/+/793b7f8/core/java/android/app/IActivityController.aidl)给出目标包名和精简的启动请求。来源由前台应用推断。分屏、后台唤起和快速切换时可能误判或漏过。网页内部跳转、标准文件分享和电话短信不在检查范围内。小程序或 SDK 如果没有触发可观察的界面启动，也可能绕过拦截。
-- Shevery 用户服务根据显示屏、窗口所属 UID、窗口类型和输入标志识别通知栏，不读取通知正文或触摸事件，无需授予通知读取权限。识别效果取决于设备的窗口实现。
+- 拦截服务通过主屏上系统界面窗口的所属 UID、类型和输入标志识别通知栏与横幅。识别独立的简洁横幅时，还会检查窗口可交互区域的位置和大小，并要求系统提供的 Binder 工作归属 UID 与系统界面吻合。这些信号无法证明实际点击。管家不读取通知正文或触摸事件，无需授予通知读取权限。
 - 启动控制器是系统级单一接口。服务启动前检查是否被占用，停止时仅在控制器标识仍匹配时解除。请避免同时启用其他启动监视工具。
 - 拦截、搜索和白名单在本机处理。规则保存在应用私有目录。服务会在内存中暂存待匹配的链接和启动参数用于一次性放行，不保存浏览历史。页面计数只统计本次服务会话。
-- 应用声明 Shevery 原生 API 权限和联网权限。只有点「检查更新」时，应用才向 `api.github.com/repos/zgat/LinkGuard/releases/latest` 发出匿名 HTTPS 请求。GitHub 能看到来源 IP 和固定的 `LinkGuard-Android` 用户代理。请求不附带设备标识、当前版本、应用列表、规则、跳转地址或统计数据。主动打开发布页时会交给系统选择的应用处理。
+- 应用声明 Shizuku、Shevery 和联网权限。只有主动开启 Root 服务时才通过 `su` 单独申请授权。只有点「检查更新」时，应用才向 `api.github.com/repos/zgat/LinkGuard/releases/latest` 发出匿名 HTTPS 请求。GitHub 能看到来源 IP 和固定的 `LinkGuard-Android` 用户代理。请求不附带设备标识、当前版本、应用列表、规则、跳转地址或统计数据。主动打开发布页时会交给系统选择的应用处理。
 - 直接拦截可能打断需要跳转的支付、授权登录、地图导航或分享。应用不修改浏览器配置和系统默认链接关联。
 
 ## 从源码构建
@@ -98,7 +106,7 @@ python3 -B tools/build.py --test-apk
 ```
 
 - 规则测试只需要 JDK 和 Python。更新测试首次使用 `--prepare` 通过 curl 下载并校验仅供主机测试使用的 Android JSON 库。之后用 `python3 -B tools/test_updates.py` 可离线复测。加 `--live` 会实际请求公开的 GitHub 版本接口。
-- `api_source.py` 只提取[固定提交的 Shevery API](https://github.com/HmnDev-Tech/Shevery-API/tree/f70b3ff0a7e83b98fb10578a1dc7f50121a4ff07) 的客户端源码和许可证，核对摘要后存到 `.deps/`。也可将 `SHEVERY_API` 指向同一提交的源码目录。构建不运行上游 Gradle 脚本。
+- `api_source.py` 校验 [Shevery API 客户端](https://github.com/HmnDev-Tech/Shevery-API/tree/f70b3ff0a7e83b98fb10578a1dc7f50121a4ff07)和 [libsu 6.0.0](https://github.com/topjohnwu/libsu/tree/8c3e80ffe466b89ff875471e542d77e6a1b480c5) 的源码，缓存到 `.deps/`。也可将 `SHEVERY_API` 指向同一提交的源码目录。Root 服务启动程序从已校验的源码编译，构建不运行上游 Gradle 脚本。
 - 测试包位于 `build/test/`，使用临时签名。正式构建使用 `python3 -B tools/build.py`，产物、校验文件与构建清单位于 `dist/`。可通过 `LG_KEYSTORE` 和 `LG_SIGNING_PASS` 指定自己的签名，别名为 `linkguard`。macOS 也可使用 `--init-signing` 生成加密密钥库并用登录钥匙串管理口令。不要提交签名材料。
 
 ## 使用许可
@@ -107,4 +115,4 @@ python3 -B tools/build.py --test-apk
 
 分发安装包时，须附上许可、注明改动，并按相同条款提供对应的源码和构建脚本。已按 GPL-3.0-only 发布的旧版本继续适用原许可。
 
-在「关于与更新 → 使用许可」中可离线查看许可原文。[Shevery API](https://github.com/HmnDev-Tech/Shevery-API) 保留其 [MIT 许可](third_party/Shevery-API-LICENSE.txt)。两份许可均随 APK 分发。编译用接口声明位于 `stubs/`，不会打包为运行时代码。
+在「关于与更新 → 使用许可」中可离线查看许可原文。APK 也附带 [Shevery API 的 MIT 许可](third_party/Shevery-API-LICENSE.txt)和 [libsu 的 Apache 2.0 许可](third_party/libsu-LICENSE.txt)。编译用接口声明位于 `stubs/`，不会打包为运行时代码。

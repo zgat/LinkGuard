@@ -109,7 +109,8 @@ final class UpdatePanel {
         String text;
         try {
             text=host.getString(R.string.license_intro)
-                    +notice("LinkGuard-LICENSE.txt")+"\n\nShevery API\n\n"+notice("Shevery-API-LICENSE.txt");
+                    +notice("LinkGuard-LICENSE.txt")+"\n\nShevery API\n\n"+notice("Shevery-API-LICENSE.txt")
+                    +"\n\nlibsu · Copyright John \"topjohnwu\" Wu\n\n"+notice("libsu-LICENSE.txt");
         } catch (IOException unavailable) {
             host.toast(host.getString(R.string.license_error));
             return;

@@ -10,25 +10,29 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Binder;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.Parcel;
 import android.os.PowerManager;
 import android.os.Process;
+import android.os.ResultReceiver;
 import android.os.SystemClock;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** Shevery UserService. Only the app UID can apply rules. Never dispatch an intercepted Intent. */
+/** Shared enforcement. Only the app UID can apply rules. Never dispatch an intercepted Intent. */
 public final class Guard extends IGuard.Stub {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final AtomicBoolean scheduled = new AtomicBoolean();
-    private final AtomicInteger blocked = new AtomicInteger(), retries = new AtomicInteger();
+    private final AtomicInteger blocked = new AtomicInteger(), approvals = new AtomicInteger();
     private final AtomicInteger directBlocks = new AtomicInteger(), shadePasses = new AtomicInteger();
+    private final AtomicInteger bannerPasses = new AtomicInteger();
     private final ShadeState shade = new ShadeState();
     private AutoCloseable shadeObserver;
     private final Context client;
@@ -42,10 +46,14 @@ public final class Guard extends IGuard.Stub {
     private final IBinder.DeathRecipient death = () -> handler.post(this::terminate);
 
     public Guard(Context context) {
+        this(context,false);
+    }
+    Guard(Context context,boolean root) {
         client = context;
         appUid = context.getApplicationInfo().uid;
-        if (Process.myUid()!=2000 || !Platform.APP.equals(context.getPackageName()) || appUid < 10000 || appUid >= 100000)
-            throw new SecurityException("Only primary user and ADB mode are supported");
+        if (Process.myUid()!=(root?0:2000) || !Platform.APP.equals(context.getPackageName())
+                || appUid < 10000 || appUid >= 100000)
+            throw new SecurityException("Unexpected service identity or profile");
     }
     private static long now() { return SystemClock.elapsedRealtime(); }
     private void check() {
@@ -62,7 +70,7 @@ public final class Guard extends IGuard.Stub {
             return "TIMEOUT";
         }
     }
-    @Override public String apply(String text, IBinder server) {
+    @Override public String apply(String text, IBinder server, boolean retryEnabled, boolean allowBanners) {
         check();
         Rules next = Rules.parse(text);
         return call(() -> {
@@ -81,7 +89,8 @@ public final class Guard extends IGuard.Stub {
                 String present=Platform.controller();
                 if (owner!=null && !owner.equals(present)) { stop("LOST"); return problem; }
                 if (owner==null && !"none".equals(present)) return problem="BUSY";
-                if (owner!=null && text.equals(current) && policy!=null) return counts();
+                if (owner!=null && text.equals(current) && policy!=null
+                        && policy.retryEnabled==retryEnabled && policy.allowBanners==allowBanners) return counts();
                 phase="TASK_OBSERVER";
                 if (!observing) { os.observe(tasks,true); observing=true; }
                 phase="SCREEN_EVENTS";
@@ -93,7 +102,7 @@ public final class Guard extends IGuard.Stub {
                     registered=true;
                 }
                 phase="SYSTEM_LIST";
-                Policy nextPolicy = new Policy(os.systemApps(),os.home,next,shade);
+                Policy nextPolicy = new Policy(os.systemApps(),os.home,next,shade,retryEnabled,allowBanners);
                 phase="TOP";
                 String front = os.front();
                 // The grant panel can briefly leave the active task without a top
@@ -136,8 +145,8 @@ public final class Guard extends IGuard.Stub {
         });
     }
     private String counts() {
-        return "ON "+blocked.get()+" "+retries.get()+" "+directBlocks.get()+" "
-                +(shade.available()?Integer.toString(shadePasses.get()):"-");
+        return "ON "+blocked.get()+" "+approvals.get()+" "+directBlocks.get()+" "
+                +(shade.available()?shadePasses.get()+" "+bannerPasses.get():"-");
     }
     @Override public String status() {
         return call(() -> {
@@ -153,11 +162,14 @@ public final class Guard extends IGuard.Stub {
     }
     @Override public void destroy() {
         int uid=Binder.getCallingUid();
-        if (uid==2000 || uid==appUid) handler.post(this::terminate);
+        if (uid==Process.myUid() || uid==appUid) handler.post(this::terminate);
     }
-    private void terminate() {
+    void release() {
         terminating=true;
         stop("OFF");
+    }
+    private void terminate() {
+        release();
         System.exit(0);
     }
     private void stop(String why) {
@@ -197,10 +209,17 @@ public final class Guard extends IGuard.Stub {
                         Policy.Request r=new Policy.Request(from,dest,i.getAction(),i.getDataString(),
                                 i.getComponent()==null ? "" : i.getComponent().flattenToString(),
                                 i.getType(),i.getCategories(),i.getPackage(),i.getIdentifier());
-                        choice=p.start(r,time);
+                        // These are local Binder thread values. Only accept an attribution
+                        // hint from system_server, never an identity in the launching Intent.
+                        int workUid=Binder.getCallingUid()==Process.SYSTEM_UID ? Binder.getCallingWorkSourceUid() : -1;
+                        choice=p.start(r,time,workUid>=Process.FIRST_APPLICATION_UID ? workUid : -1);
                     }
-                    if (choice==Policy.GRANTED) retries.incrementAndGet();
+                    if (choice==Policy.GRANTED) {
+                        approvals.incrementAndGet();
+                        handler.postDelayed(() -> p.expire(now()),Policy.DUPLICATE_MS+30);
+                    }
                     else if (choice==Policy.FROM_SHADE) shadePasses.incrementAndGet();
+                    else if (choice==Policy.FROM_BANNER) bannerPasses.incrementAndGet();
                     else if (choice!=Policy.PASS) {
                         blocked.incrementAndGet();
                         if (i.getData()==null) directBlocks.incrementAndGet();
@@ -261,26 +280,44 @@ public final class Guard extends IGuard.Stub {
         if (policy!=p) return;
         refresh();
         if (!p.waiting(id,now())) return;
+        boolean offerReplay=p.canReplay(id,now());
         AtomicBoolean seen=new AtomicBoolean();
         Binder reply=new Binder() {
             @Override protected boolean onTransact(int code,Parcel data,Parcel out,int flags) {
                 if (Binder.getCallingUid()!=appUid || code<1 || code>3) return false;
                 data.enforceInterface("local.linkguard.app.Decision");
                 seen.set(true);
-                if (code!=3) handler.post(() -> {
-                    if (p!=policy) return;
-                    refresh();
-                    if (p.answer(id,code==2,now())) handler.postDelayed(() -> p.expire(now()),Policy.GRANT_MS+30);
-                });
+                if (code==3) return true;
+                ResultReceiver receiver = code==2 && offerReplay && data.dataAvail()>0
+                        ? data.readTypedObject(ResultReceiver.CREATOR) : null;
+                handler.post(() -> answer(p,id,code==2,receiver));
                 return true;
             }
         };
         try {
-            os.confirm(from,dest,reply,at+Policy.QUESTION_MS);
+            os.confirm(from,dest,reply,at+Policy.QUESTION_MS,offerReplay,p.retryEnabled);
             handler.postDelayed(() -> {
                 if (policy==p && !seen.get() && p.waiting(id,now())) stop("PROMPT");
             },5000);
             handler.postDelayed(() -> p.expire(now()),Policy.QUESTION_MS+30);
         } catch (Exception denied) { stop("PROMPT"); }
+    }
+    private void answer(Policy p,int id,boolean allow,ResultReceiver receiver) {
+        if (p==policy) refresh();
+        if (receiver==null) {
+            if (p!=policy || !p.answer(id,allow,now())) return;
+            if (!allow) return;
+        } else {
+            // Only return a verified link after approval. Never forward the incoming
+            // Intent or use the privileged user service to open an external app.
+            Policy.Request r=p==policy ? p.allowReplay(id,UUID.randomUUID().toString(),now()) : null;
+            if (r==null) { receiver.send(0,null); return; }
+            Bundle result=new Bundle();
+            result.putString("uri",r.uri);
+            result.putString("component",r.component);
+            result.putString("identifier",r.identifier);
+            receiver.send(1,result);
+        }
+        handler.postDelayed(() -> p.expire(now()),p.approvalMs()+30);
     }
 }

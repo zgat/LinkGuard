@@ -9,7 +9,7 @@ import java.util.Set;
 
 /** Pure launch policy. Called on Binder threads. No I/O, IPC or UI here. */
 public final class Policy {
-    static final int PASS = 0, DENY = -1, GRANTED = -2, FROM_SHADE = -3;
+    static final int PASS = 0, DENY = -1, GRANTED = -2, FROM_SHADE = -3, FROM_BANNER = -4;
     static final long QUESTION_MS = 20000L, GRANT_MS = 15000L, FALLBACK_MS = 3000L;
     static final String STOCK = "com.heytap.browser", EDGE = "com.microsoft.emmx",
             CHROME = "com.android.chrome";
@@ -24,15 +24,22 @@ public final class Policy {
     private final String home;
     private final Rules rules;
     private final ShadeState shade;
+    final boolean retryEnabled, allowBanners;
     private int serial;
-    private Request pending, grant;
+    private Request pending, grant, replay, recent;
+    static final long DUPLICATE_MS = 1200L;
+    private long recentUntil;
     private String top, refusedTarget;
     private long expires, refusedUntil;
 
+    static boolean linkScheme(String scheme) {
+        return !scheme.isEmpty() && scheme.length()<=128 && !LOCAL.contains(scheme.toLowerCase(Locale.ROOT));
+    }
+
     static final class Request {
         final String from, to;
-        private final String uri, action, component, type, targetPackage, identifier;
-        private final Set<String> categories;
+        final String uri, action, component, type, targetPackage, identifier;
+        final Set<String> categories;
         private int id;
         Request(String from, String to, String action, String uri, String component,
                 String type, Set<String> categories) {
@@ -60,7 +67,7 @@ public final class Policy {
         boolean isLink() {
             if (uri.isEmpty() || uri.length() > 32768) return false;
             int colon = uri.indexOf(':');
-            if (colon <= 0 || colon > 128 || LOCAL.contains(uri.substring(0,colon).toLowerCase(Locale.ROOT))) return false;
+            if (colon <= 0 || colon > 128 || !linkScheme(uri.substring(0,colon))) return false;
             return opensApp() || !action.startsWith("android.")
                     || categories.contains("android.intent.category.BROWSABLE");
         }
@@ -83,10 +90,16 @@ public final class Policy {
         this(system,home,rules,new ShadeState());
     }
     Policy(Set<String> system, String home, Rules rules, ShadeState shade) {
+        this(system,home,rules,shade,true,true);
+    }
+    Policy(Set<String> system, String home, Rules rules, ShadeState shade, boolean retryEnabled,
+            boolean allowBanners) {
         this.system = new HashSet<>(system);
         this.home = home;
         this.rules = Rules.parse(rules.encode());
         this.shade = shade;
+        this.retryEnabled = retryEnabled;
+        this.allowBanners = allowBanners;
     }
     private boolean excluded(String p) {
         if (p == null || p.isEmpty() || ESSENTIAL.contains(p) || p.equals(home)) return true;
@@ -96,13 +109,43 @@ public final class Policy {
     synchronized void foreground(String pkg) {
         if (pkg == null || !pkg.equals(top)) {
             shade.cancel();
-            pending = grant = null;
+            pending = grant = replay = recent = null;
             refusedTarget = null;
             expires = refusedUntil = 0;
             top = pkg;
         }
     }
     synchronized String front() { return top; }
+
+    // Called only from the service handler, outside the Android launch callback.
+    synchronized boolean canReplay(int id, long now) {
+        return waiting(id,now) && Replay.eligible(pending);
+    }
+    synchronized Request allowReplay(int id, String token, long now) {
+        if (token==null || token.isEmpty() || !canReplay(id,now)) return null;
+        approve(Replay.request(pending,token),now);
+        return replay;
+    }
+    long approvalMs() { return retryEnabled ? GRANT_MS : Replay.DELIVERY_MS; }
+    private void approve(Request outbound, long now) {
+        if (pending.to.equals(refusedTarget)) refusedTarget = null;
+        // Keep the original identity to suppress a racing caller even when only
+        // the tagged request from the confirmation activity may proceed.
+        grant = pending;
+        replay = outbound;
+        expires = now + approvalMs();
+        pending = null;
+    }
+    private int consumeGrant(long now) {
+        // The caller may be retrying at the same time as our confirmation activity.
+        // Both requests spend one grant. Suppress a second prompt during the switch.
+        if (replay!=null) {
+            recent = grant;
+            recentUntil = now + DUPLICATE_MS;
+        }
+        grant = replay = null;
+        return GRANTED;
+    }
 
     private void refused(String target,long at) {
         // Remember only the destination for this foreground app. A late timer must
@@ -111,12 +154,20 @@ public final class Policy {
         refusedUntil = at + FALLBACK_MS;
     }
     // Positive = enqueue one question. DENY never stacks dialogs.
-    synchronized int start(Request r, long now) {
+    int start(Request r, long now) { return start(r,now,-1); }
+    synchronized int start(Request r, long now, int workUid) {
         expire(now);
         if (r == null) return PASS;
-        // Even a launch that needs no check (e.g. a same-app notification)
-        // consumes the signal. Never carry it into the next unrelated launch.
-        boolean fromShade = shade.consume(now);
+        // A delayed or altered synthetic launch must never become a new question,
+        // a notification exemption, or an unrestricted launch after a task switch.
+        if (r.identifier.startsWith(Replay.PREFIX)) {
+            return replay!=null && replay.matches(r) ? consumeGrant(now) : DENY;
+        }
+        // An unattributed banner must not override a pending decision, a recent
+        // refusal or a one-time grant. Even an exempt notification spends its pass.
+        boolean followUp = pending!=null || grant!=null || recent!=null
+                || (r.to!=null && r.to.equals(refusedTarget));
+        ShadeState.Surface notification = shade.consume(now,workUid,allowBanners,followUp);
         if (excluded(r.from) || excluded(r.to) || !r.from.equals(top)
                 || r.from.equals(r.to)) return PASS;
         boolean retry = r.to.equals(refusedTarget);
@@ -124,9 +175,11 @@ public final class Policy {
         if (!direct && !r.isLink()) return PASS;
         // A notification is a user launch. It must not inherit either a rule or a
         // one-time grant from the application visible behind the shade.
-        if (fromShade) {
-            grant = null;
-            return FROM_SHADE;
+        if (notification!=ShadeState.Surface.NONE) {
+            // A prompt for the app underneath may still be queued on the handler.
+            pending = grant = replay = null;
+            expires = 0;
+            return notification==ShadeState.Surface.PANEL ? FROM_SHADE : FROM_BANNER;
         }
         boolean onlyAppRule = direct && !r.opensApp() && pending==null && !retry
                 && (grant==null || !r.to.equals(grant.to));
@@ -137,12 +190,10 @@ public final class Policy {
             return DENY;
         }
         if (direct && retry) return DENY;
-        if (grant != null && grant.matches(r)) {
-            grant = null;
-            return GRANTED;
-        }
+        if (grant != null && grant.matches(r)) return retryEnabled ? consumeGrant(now) : DENY;
+        if (recent != null && recent.matches(r)) return DENY;
         if (pending != null) return DENY;
-        grant = null;
+        grant = replay = null;
         pending = r;
         if (++serial <= 0) serial = 1;
         expires = now + QUESTION_MS;
@@ -154,19 +205,24 @@ public final class Policy {
     }
     synchronized boolean answer(int id, boolean allow, long now) {
         if (!waiting(id, now)) return false;
-        if (!allow) refused(pending.to,now);
-        else if (pending.to.equals(refusedTarget)) refusedTarget = null;
-        grant = allow ? pending : null;
-        expires = allow ? now + GRANT_MS : 0;
+        if (allow && retryEnabled) {
+            approve(null,now);
+            return true;
+        }
+        // A plain approval (including an old client without a receiver) must
+        // never arm a retry when the setting is off.
+        refused(pending.to,now);
+        expires = 0;
         pending = null;
-        return true;
+        return !allow;
     }
     synchronized void expire(long now) {
         if (now >= expires) {
             if (pending!=null) refused(pending.to,expires);
-            grant = pending = null;
+            grant = replay = pending = null;
             expires = 0;
         }
         if (now >= refusedUntil) refusedTarget = null;
+        if (now >= recentUntil) recent = null;
     }
 }

@@ -2,6 +2,7 @@
 package local.linkguard.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.LocaleManager;
 import android.os.LocaleList;
 import android.content.Intent;
@@ -24,6 +25,7 @@ import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 import guard.Rules;
@@ -41,6 +43,8 @@ public final class Main extends Activity {
     SearchBox ruleSearch;
     Button master, retry;
     TextView status, detail, method;
+    private Switch rootMode, retrySetting, bannerSetting;
+    private TextView accessHint;
     TextView sourceSummary,targetSummary;
     int ink,muted,accent,paper,card,soft,line,buttonText,danger;
     private String[] groups;
@@ -86,10 +90,13 @@ public final class Main extends Activity {
         detail=label(hero,"",14,muted,false); gap(detail,5);
         LinearLayout controls=row(hero); gap(controls,14);
         master=button(controls,getString(R.string.enable),true,v -> {
-            if("AUTH".equals(app.state) || "WAIT".equals(app.state))app.authorize();
+            if(!app.rootMode && ("AUTH".equals(app.state) || "WAIT".equals(app.state)))app.authorize();
             else app.enable(!app.desired);
         }); weight(master);
+        master.setFilterTouchesWhenObscured(true);
         retry=button(controls,getString(R.string.reapply),false,v->app.enable(true));
+        retry.setFilterTouchesWhenObscured(true);
+        accessSetting(block(card,12));
         section(getString(R.string.global_default));
         LinearLayout settings=block(card,0);
         LinearLayout mode=row(settings);
@@ -123,10 +130,50 @@ public final class Main extends Activity {
         Button test=button(info,getString(R.string.test_chrome),false,v->testLink());
         gap(test,14);
         section(getString(R.string.settings));
-        languageSetting(block(card,0));
+        LinearLayout retryCard=block(card,0);
+        retrySetting=settingSwitch(retryCard,R.string.retry_setting);
+        retrySetting.setOnClickListener(v -> {
+            app.setRetryEnabled(retrySetting.isChecked());
+            retrySetting.setChecked(app.retryEnabled);
+        });
+        label(retryCard,getString(R.string.retry_setting_hint),14,muted,false);
+        LinearLayout bannerCard=block(card,12);
+        bannerSetting=settingSwitch(bannerCard,R.string.banner_setting);
+        bannerSetting.setOnClickListener(v -> {
+            app.setAllowBanners(bannerSetting.isChecked());
+            bannerSetting.setChecked(app.allowBanners);
+        });
+        label(bannerCard,getString(R.string.banner_setting_hint),14,muted,false);
+        languageSetting(block(card,12));
         section(getString(R.string.about));
         new UpdatePanel(this,block(card,0));
         render();
+    }
+    private Switch settingSwitch(LinearLayout parent,int title) {
+        Switch control=new Switch(this);
+        control.setText(title);
+        control.setTextSize(16);
+        control.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        control.setTextColor(ink);
+        control.setSwitchPadding(dp(12));
+        control.setMinHeight(dp(48));
+        control.setFilterTouchesWhenObscured(true);
+        control.setSaveEnabled(false);
+        parent.addView(control,new LinearLayout.LayoutParams(-1,-2));
+        return control;
+    }
+    private void accessSetting(LinearLayout parent) {
+        rootMode=settingSwitch(parent,R.string.root_mode);
+        accessHint=label(parent,"",14,muted,false);
+        rootMode.setOnClickListener(v -> {
+            boolean next=rootMode.isChecked();
+            rootMode.setChecked(app.rootMode);
+            if (app.busy || next==app.rootMode) return;
+            if (!app.desired) { app.selectRoot(next); return; }
+            new AlertDialog.Builder(this).setMessage(R.string.switch_pause)
+                    .setNegativeButton(android.R.string.cancel,null)
+                    .setPositiveButton(R.string.pause_switch,(d,w)->app.selectRoot(next)).show();
+        });
     }
     private void languageSetting(LinearLayout parent) {
         LocaleManager manager=getSystemService(LocaleManager.class);
@@ -169,7 +216,15 @@ public final class Main extends Activity {
                 :app.state.equals("WAIT")?getString(R.string.waiting):app.state.equals("OFF")?getString(R.string.paused):getString(R.string.attention);
         status.setText(mode);
         detail.setText(app.description());
-        master.setText(app.state.equals("AUTH")?getString(R.string.authorize):app.state.equals("WAIT")?getString(R.string.reconnect)
+        rootMode.setChecked(app.rootMode);
+        rootMode.setEnabled(!app.busy);
+        retrySetting.setChecked(app.retryEnabled);
+        retrySetting.setEnabled(!app.busy);
+        bannerSetting.setChecked(app.allowBanners);
+        bannerSetting.setEnabled(!app.busy);
+        accessHint.setText(app.rootMode?R.string.root_hint:R.string.standard_hint);
+        master.setText(app.rootMode && !app.desired?getString(R.string.root_authorize)
+                :app.state.equals("AUTH")?getString(R.string.authorize):app.state.equals("WAIT")?getString(R.string.reconnect)
                 :app.desired?getString(R.string.pause):getString(R.string.enable));
         master.setEnabled(!app.busy);master.setAlpha(app.busy?.65f:1f);
         retry.setVisibility(app.desired&&!app.running()&&!app.busy&&!app.state.equals("AUTH")

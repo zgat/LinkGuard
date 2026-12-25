@@ -2,6 +2,6 @@
 package androidx.annotation;
 
 public @interface RestrictTo {
-    enum Scope { LIBRARY_GROUP_PREFIX }
+    enum Scope { LIBRARY_GROUP_PREFIX, LIBRARY }
     Scope[] value();
 }

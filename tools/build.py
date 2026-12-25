@@ -3,6 +3,7 @@
 """Build and verify LinkGuard. This script does not install APKs or publish releases."""
 import argparse
 import hashlib
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,7 @@ from xml.etree import ElementTree
 import zipfile
 
 from api_source import API, REV, ROOT, SOURCE_SHA256, verified_files
+import libsu_source
 
 SDK = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or ".")
 BT = SDK / "build-tools/37.0.0"
@@ -29,7 +31,8 @@ CODE = int(MANIFEST.get("{http://schemas.android.com/apk/res/android}versionCode
 if not re.fullmatch(r"(0|[1-9][0-9]{0,8})(\.(0|[1-9][0-9]{0,8})){2}", VERSION):
     raise ValueError("Expected a stable major.minor.patch version")
 APK = f"LinkGuard-{VERSION}.apk"
-PERMISSIONS = ["com.hamondev.shevery.permission.PRIVILEGED_API", "android.permission.INTERNET"]
+PERMISSIONS = ["com.hamondev.shevery.permission.PRIVILEGED_API", "moe.shizuku.manager.permission.API_V23",
+               "android.permission.INTERNET"]
 
 LOCAL_KEY=Path.home()/"Library/Application Support/LinkGuard/signing/linkguard.p12"
 KEYCHAIN=["/usr/bin/swift",str(ROOT/"tools/signing.swift")]
@@ -101,11 +104,12 @@ def tests(t):
     dest = t / "test"
     dest.mkdir()
     run(JAVA/"bin/javac", "-encoding", "UTF-8", "-d",dest, ROOT/"app/src/guard/Rules.java",
-        ROOT/"app/src/guard/Policy.java", ROOT/"app/src/guard/ShadeState.java",
+        ROOT/"app/src/guard/Policy.java", ROOT/"app/src/guard/Replay.java", ROOT/"app/src/guard/ShadeState.java",
         ROOT/"app/src/local/linkguard/app/AppChoices.java", ROOT/"tests/PolicyTest.java",
-        ROOT/"tests/RedirectTest.java", ROOT/"tests/AppChoicesTest.java", ROOT/"tests/GroupTest.java")
+        ROOT/"tests/RedirectTest.java", ROOT/"tests/ReplayTest.java", ROOT/"tests/AppChoicesTest.java", ROOT/"tests/GroupTest.java")
     run(JAVA/"bin/java","-cp",dest,"guard.PolicyTest")
     run(JAVA/"bin/java","-cp",dest,"guard.RedirectTest")
+    run(JAVA/"bin/java","-cp",dest,"guard.ReplayTest")
     run(JAVA/"bin/java","-cp",dest,"local.linkguard.app.AppChoicesTest")
     run(JAVA/"bin/java","-cp",dest,"guard.GroupTest")
 
@@ -128,16 +132,48 @@ def verify(apk):
             raise ValueError("Unexpected APK contents")
         if z.read("assets/Shevery-API-LICENSE.txt") != (ROOT/"third_party/Shevery-API-LICENSE.txt").read_bytes():
             raise ValueError("Unexpected Shevery API license")
+        if z.read("assets/libsu-LICENSE.txt") != (ROOT/"third_party/libsu-LICENSE.txt").read_bytes():
+            raise ValueError("Unexpected libsu license")
+        with zipfile.ZipFile(BytesIO(z.read("assets/main.jar"))) as bootstrap:
+            if bootstrap.namelist()!=["classes.dex"] or bootstrap.testzip():
+                raise ValueError("Unexpected libsu bootstrap")
         if z.read("assets/LinkGuard-LICENSE.txt") != (ROOT/"LICENSE").read_bytes():
             raise ValueError("Unexpected project license")
     return match[0]
+
+
+def root_bootstrap(t, compiler, cp):
+    # Build libsu's small RootService launcher from the same pinned source as the app.
+    # No upstream Gradle scripts or precompiled bootstrap binaries are used.
+    files = libsu_source.extract(t/"libsu")
+    generated = t/"root-java"
+    generated.mkdir()
+    for path in files:
+        if path.suffix==".aidl":
+            run(BT/"aidl","--lang=java","-p"+str(ANDROID.with_name("framework.aidl")),
+                "-I"+str(t/"libsu/service/src/main/aidl"),"-o"+str(generated),path)
+    run(*compiler,"-cp",cp,"-d",t/"classes",*[p for p in files if p.suffix==".java"],
+        *sorted(generated.rglob("*.java")))
+    internal = t/"classes/com/topjohnwu/superuser/internal"
+    entry = [p for prefix in ("RootServerMain","IRootServiceManager")
+             for p in sorted(internal.glob(prefix+"*.class"))]
+    boot = t/"bootstrap"
+    boot.mkdir()
+    run(BT/"d8","--release","--min-api","33","--lib",ANDROID,"--output",boot,*entry)
+    with zipfile.ZipFile(t/"assets/main.jar","w") as archive:
+        archive.writestr(zipfile.ZipInfo("classes.dex"),(boot/"classes.dex").read_bytes())
 
 
 def compile_app(t, src, upstream):
     for name in ("java","classes","stubs","dex","assets"):
         (t/name).mkdir()
     shutil.copyfile(API/"LICENSE", t/"assets/Shevery-API-LICENSE.txt")
+    shutil.copyfile(ROOT/"third_party/libsu-LICENSE.txt", t/"assets/libsu-LICENSE.txt")
     shutil.copyfile(ROOT/"LICENSE", t/"assets/LinkGuard-LICENSE.txt")
+    compiler = [JAVA/"bin/javac","--release","11","-encoding","UTF-8","-g:none","-Xlint:-options"]
+    run(*compiler,"-cp",ANDROID,"-d",t/"stubs",*sorted((ROOT/"stubs").rglob("*.java")))
+    cp = os.pathsep.join(map(str,[ANDROID,t/"stubs",t/"classes"]))
+    root_bootstrap(t,compiler,cp)
     # Keep English available explicitly even if Chinese is next in the locale list.
     resources = t / "res"
     shutil.copytree(src / "res", resources)
@@ -150,9 +186,6 @@ def compile_app(t, src, upstream):
     for path in sorted((src/"aidl").rglob("*.aidl")) + [p for p in upstream if p.suffix==".aidl"]:
         run(BT/"aidl","--lang=java","-p"+str(ANDROID.with_name("framework.aidl")),
             *["-I"+str(d) for d in aidl_roots],"-o"+str(t/"java"),path)
-    compiler = [JAVA/"bin/javac","--release","11","-encoding","UTF-8","-g:none","-Xlint:-options"]
-    run(*compiler,"-cp",ANDROID,"-d",t/"stubs",*sorted((ROOT/"stubs").rglob("*.java")))
-    cp = os.pathsep.join(map(str,[ANDROID,t/"stubs"]))
     run(*compiler,"-cp",cp,"-d",t/"classes",*sorted((src/"src").rglob("*.java")),
         *sorted((t/"java").rglob("*.java")),*[p for p in upstream if p.suffix==".java"])
     run(BT/"d8","--release","--min-api","33","--lib",ANDROID,"--classpath",t/"stubs",
@@ -197,12 +230,14 @@ def build(t, where, test_apk, init):
     if apk.exists() and not test_apk and sha(apk)!=sha(t/"signed.apk"):
         raise ValueError("A different release APK already exists. Choose a new version or output directory.")
     shutil.copyfile(t/"signed.apk",apk)
-    inputs = [ROOT/"LICENSE",ROOT/"third_party/Shevery-API-LICENSE.txt",*sorted((ROOT/"tools").glob("*.py")),ROOT/"tools/signing.swift",
+    inputs = [ROOT/"LICENSE",*sorted((ROOT/"third_party").glob("*-LICENSE.txt")),*sorted((ROOT/"tools").glob("*.py")),ROOT/"tools/signing.swift",
               *sorted((ROOT/"tests").glob("*.java")),*sorted(src.rglob("*")),*sorted((ROOT/"stubs").rglob("*"))]
     manifest = {
         "command":"python3 -B tools/build.py"+(" --test-apk" if test_apk else ""),
         "android":"android-36, build-tools 37.0.0, javac --release 11, d8 --release --min-api 33, zipalign 4, apksigner",
         "java":output(JAVA/"bin/javac","-version"),"api":REV,"api_source_sha256":SOURCE_SHA256,
+        "libsu":libsu_source.REV,"libsu_source_sha256":libsu_source.SOURCE_SHA256,
+        "libsu_bootstrap_sha256":sha(t/"assets/main.jar"),
         "inputs":{p.relative_to(ROOT).as_posix():sha(p) for p in inputs if p.is_file()},
         "file":apk.name,"size":apk.stat().st_size,"sha256":sha(apk),"dex_sha256":sha(dex),
         "signer_sha256":cert,"permissions":PERMISSIONS,"signing":kind

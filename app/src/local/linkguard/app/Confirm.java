@@ -3,6 +3,7 @@ package local.linkguard.app;
 
 import android.app.Activity;
 import android.app.KeyguardManager;
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -11,6 +12,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.Parcel;
 import android.os.RemoteException;
+import android.os.ResultReceiver;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.WindowManager;
@@ -18,13 +20,16 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
+import guard.Replay;
 
-/** A single visible confirmation activity. No network, storage, service or link replay. */
+/** The regular app alone can open a public link, after a focused tap on Allow once. */
 public final class Confirm extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final IBinder.DeathRecipient death = () -> main.post(() -> decide(false));
+    private final IBinder.DeathRecipient death = () -> main.post(this::finish);
     private IBinder reply;
-    private boolean done, night;
+    private boolean done, night, offerReplay, retryEnabled;
+    private String source, target;
     private long deadline, enabledAt;
     private int fg, sub, accent;
 
@@ -35,13 +40,18 @@ public final class Confirm extends Activity {
         Bundle args = getIntent().getExtras();
         if (args == null || state != null || locked()) { finish(); return; }
         reply = args.getBinder("reply");
+        source = args.getString("sourcePkg");
+        target = args.getString("pkg");
+        offerReplay = args.getBoolean("offerReplay") && valid(source);
+        retryEnabled = args.getBoolean("retryEnabled",true);
+        boolean canAllow = offerReplay || retryEnabled;
         deadline = args.getLong("until");
         long remaining = deadline - SystemClock.elapsedRealtime();
-        String from = args.getString("from"), dest = args.getString("to"), pkg = args.getString("pkg");
+        String from = args.getString("from"), dest = args.getString("to");
         if (reply == null || remaining < 850 || remaining > 20000 || !valid(from) || !valid(dest)
-                || !valid(pkg)) { finish(); return; }
-        from=displayName(args.getString("sourcePkg"),from);
-        dest=displayName(pkg,dest);
+                || !valid(target)) { finish(); return; }
+        from=displayName(source,from);
+        dest=displayName(target,dest);
         try { reply.linkToDeath(death,0); } catch (RemoteException e) { finish(); return; }
         night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
@@ -56,24 +66,30 @@ public final class Confirm extends Activity {
         scroll.setBackground(round(night ? 0xff20282c : 0xfff9fbfb,24));
         getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         text(panel,getString(R.string.blocked_header),13,accent,0);
-        text(panel,getString(R.string.open_question,dest),22,fg,10);
+        text(panel,getString(canAllow ? R.string.open_question : R.string.no_replay_title,dest),22,fg,10);
         text(panel,getString(R.string.foreground) + from,15,fg,14);
-        text(panel,getString(R.string.package_name) + pkg,13,sub,4);
-        text(panel,getString(R.string.allow_hint_once),14,sub,12);
+        text(panel,getString(R.string.package_name) + target,13,sub,4);
+        int hint = offerReplay ? R.string.open_hint_once
+                : retryEnabled ? R.string.allow_hint_once : R.string.retry_disabled_hint;
+        text(panel,getString(hint),14,sub,12);
         LinearLayout row = new LinearLayout(this);
         LinearLayout.LayoutParams fill = new LinearLayout.LayoutParams(-1,-2);
         fill.topMargin = dp(18);
         panel.addView(row,fill);
-        button(row,getString(R.string.keep_blocking),false);
-        Button allow = button(row,getString(R.string.allow_once),true);
-        allow.setEnabled(false);
-        allow.setAlpha(.48f);
+        if (canAllow) {
+            button(row,getString(R.string.keep_blocking),false);
+            Button allow = button(row,getString(R.string.allow_once),true);
+            allow.setEnabled(false);
+            allow.setAlpha(.48f);
+            enabledAt = SystemClock.elapsedRealtime()+650;
+            main.postDelayed(() -> { if (!done) { allow.setEnabled(true); allow.setAlpha(1); } },650);
+        } else {
+            button(row,getString(R.string.got_it),false);
+        }
         setContentView(scroll);
         int width = getWindowManager().getCurrentWindowMetrics().getBounds().width();
         getWindow().setLayout(Math.min(dp(378),width - dp(32)),WindowManager.LayoutParams.WRAP_CONTENT);
-        enabledAt = SystemClock.elapsedRealtime()+650;
         send(3);
-        main.postDelayed(() -> { if (!done) { allow.setEnabled(true); allow.setAlpha(1); } },650);
         main.postDelayed(() -> decide(false),remaining);
     }
     private String displayName(String pkg,String fallback) {
@@ -91,22 +107,49 @@ public final class Confirm extends Activity {
         if (allow && (now < enabledAt || !hasWindowFocus())) return;
         done = true;
         main.removeCallbacksAndMessages(null);
-        send(allow && now < deadline && !locked() ? 2 : 1);
+        boolean approved = allow && (offerReplay || retryEnabled) && now < deadline && !locked();
+        if (approved && offerReplay) {
+            // Wait for the service to arm the allowance before starting the link.
+            // Never keep the UI open indefinitely if the service exits.
+            main.postDelayed(this::finish,Replay.DELIVERY_MS);
+            send(2);
+            return;
+        }
+        send(approved ? 2 : 1);
         finish();
+    }
+    private void open(int result,Bundle link) {
+        if (isFinishing() || isDestroyed()) return;
+        main.removeCallbacksAndMessages(null);
+        if (result==1 && link!=null && hasWindowFocus() && !locked() && reply.isBinderAlive()) {
+            try {
+                Intent launch=LinkOpener.resolve(getPackageManager(),source,target,link);
+                if (launch!=null && hasWindowFocus() && !locked()) startActivity(launch);
+                else openFailed();
+            } catch (RuntimeException unavailable) { openFailed(); }
+        }
+        finish();
+    }
+    private void openFailed() {
+        Toast.makeText(this,retryEnabled ? R.string.open_failed : R.string.open_failed_blocked,
+                Toast.LENGTH_LONG).show();
     }
     private void send(int code) {
         if (reply != null) {
             Parcel data = Parcel.obtain();
             try {
                 data.writeInterfaceToken("local.linkguard.app.Decision");
-                reply.transact(code, data, null, IBinder.FLAG_ONEWAY);
+                if (code==2 && offerReplay) data.writeTypedObject(new ResultReceiver(main) {
+                    @Override protected void onReceiveResult(int result,Bundle link) { open(result,link); }
+                },0);
+                if (!reply.transact(code, data, null, IBinder.FLAG_ONEWAY)) finish();
             } catch (RemoteException ignored) {
-                // The user service has already stopped.
+                finish();
             } finally { data.recycle(); }
         }
     }
     @Override protected void onStop() {
-        decide(false);
+        if (done) finish(); else decide(false);
         super.onStop();
     }
     @Override protected void onDestroy() {

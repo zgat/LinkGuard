@@ -19,7 +19,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Only the framework methods provided to the shell on the tested ROM are used. */
+/** The normal and root services use the same framework launch controller. */
 final class Platform {
     final Context context;
     final String home;
@@ -47,7 +47,7 @@ final class Platform {
         Class<?> at=Class.forName("android.app.ActivityThread");
         Object thread=at.getMethod("currentActivityThread").invoke(null);
         Context system=(Context)at.getMethod("getSystemContext").invoke(thread);
-        context = system.createPackageContext("com.android.shell", 0);
+        context = android.os.Process.myUid()==0 ? system : system.createPackageContext("com.android.shell", 0);
         am = context.getSystemService(ActivityManager.class);
         binder = ActivityManager.class.getMethod("getService").invoke(null);
         manager = Class.forName("android.app.IActivityManager");
@@ -89,12 +89,14 @@ final class Platform {
         manager.getMethod("setActivityController", IActivityController.class, boolean.class)
                 .invoke(binder, ctrl, false);
     }
-    // Always an explicit launch of our own activity. The incoming Intent, URL and extras
-    // are never sent to the app or launched with shell privileges.
-    void confirm(String from, String to, IBinder reply, long until) throws Exception {
+    // Never place the intercepted link in the prompt's task or launch it as shell.
+    void confirm(String from, String to, IBinder reply, long until, boolean offerReplay,
+            boolean retryEnabled) throws Exception {
         Bundle b = new Bundle();
         b.putBinder("reply", reply);
         b.putLong("until", until);
+        b.putBoolean("offerReplay",offerReplay);
+        b.putBoolean("retryEnabled",retryEnabled);
         b.putString("from", label(from));
         b.putString("sourcePkg", from);
         b.putString("to", label(to));
@@ -106,7 +108,7 @@ final class Platform {
                 Class.forName("android.app.IApplicationThread"),String.class,String.class,
                 Intent.class,String.class,IBinder.class,String.class,int.class,int.class,
                 Class.forName("android.app.ProfilerInfo"),Bundle.class);
-        int code = (Integer) start.invoke(tasks, null, "com.android.shell", null, prompt, null,
+        int code = (Integer) start.invoke(tasks, null, context.getPackageName(), null, prompt, null,
                 null, null, 0, 0, null, null);
         if (code < 0 || code >= 100) throw new IllegalStateException("launch failed");
     }

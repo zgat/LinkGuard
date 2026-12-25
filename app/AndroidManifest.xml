@@ -1,11 +1,13 @@
 <!-- SPDX-License-Identifier: LicenseRef-LinkGuard-Noncommercial-NoClaude-1.0 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="local.linkguard.app" android:versionCode="7" android:versionName="1.0.6">
+    package="local.linkguard.app" android:versionCode="8" android:versionName="1.0.7">
     <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="36" />
     <uses-permission android:name="com.hamondev.shevery.permission.PRIVILEGED_API" />
+    <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
     <uses-permission android:name="android.permission.INTERNET" />
     <queries>
         <package android:name="com.hamondev.shevery" />
+        <package android:name="moe.shizuku.privileged.api" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
@@ -15,6 +17,11 @@
         android:allowBackup="false" android:usesCleartextTraffic="false" android:debuggable="false"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
         <meta-data android:name="com.hamondev.shevery.client.PRIVILEGED_API_SUPPORT" android:value="true"/>
+        <meta-data android:name="moe.shizuku.client.V3_SUPPORT" android:value="true" />
+        <provider android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="local.linkguard.app.shizuku" android:enabled="true"
+            android:exported="true" android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
         <provider android:name="com.hamondev.shevery.api.SheveryProvider"
             android:authorities="local.linkguard.app.shevery" android:enabled="true"
             android:exported="true" android:multiprocess="false" />

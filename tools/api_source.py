@@ -55,5 +55,8 @@ def prepare():
 
 
 if __name__ == "__main__":
+    import libsu_source
     prepare()
     print("Verified Shevery API", REV)
+    libsu_source.prepare()
+    print("Verified libsu", libsu_source.REV)
