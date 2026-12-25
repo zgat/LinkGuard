@@ -21,6 +21,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import guard.Policy;
 import guard.Replay;
 
 /** The regular app alone can open a public link, after a focused tap on Allow once. */
@@ -48,7 +49,7 @@ public final class Confirm extends Activity {
         deadline = args.getLong("until");
         long remaining = deadline - SystemClock.elapsedRealtime();
         String from = args.getString("from"), dest = args.getString("to");
-        if (reply == null || remaining < 850 || remaining > 20000 || !valid(from) || !valid(dest)
+        if (reply == null || remaining < 850 || remaining > Policy.QUESTION_MS || !valid(from) || !valid(dest)
                 || !valid(target)) { finish(); return; }
         from=displayName(source,from);
         dest=displayName(target,dest);
@@ -72,25 +73,33 @@ public final class Confirm extends Activity {
         int hint = offerReplay ? R.string.open_hint_once
                 : retryEnabled ? R.string.allow_hint_once : R.string.retry_disabled_hint;
         text(panel,getString(hint),14,sub,12);
+        text(panel,getString(R.string.prompt_timeout_hint),14,sub,6);
         LinearLayout row = new LinearLayout(this);
         LinearLayout.LayoutParams fill = new LinearLayout.LayoutParams(-1,-2);
         fill.topMargin = dp(18);
         panel.addView(row,fill);
+        Button block = button(row,"",false);
         if (canAllow) {
-            button(row,getString(R.string.keep_blocking),false);
             Button allow = button(row,getString(R.string.allow_once),true);
             allow.setEnabled(false);
             allow.setAlpha(.48f);
             enabledAt = SystemClock.elapsedRealtime()+650;
             main.postDelayed(() -> { if (!done) { allow.setEnabled(true); allow.setAlpha(1); } },650);
-        } else {
-            button(row,getString(R.string.got_it),false);
         }
         setContentView(scroll);
         int width = getWindowManager().getCurrentWindowMetrics().getBounds().width();
         getWindow().setLayout(Math.min(dp(378),width - dp(32)),WindowManager.LayoutParams.WRAP_CONTENT);
         send(3);
-        main.postDelayed(() -> decide(false),remaining);
+        countdown(block);
+    }
+    private void countdown(Button block) {
+        if (done || isFinishing() || isDestroyed()) return;
+        // Re-read the service deadline after every tick. UI delays must not extend it.
+        long remaining = deadline - SystemClock.elapsedRealtime();
+        if (remaining <= 0) { decide(false); return; }
+        long seconds = (remaining + 999) / 1000;
+        block.setText(getString(R.string.keep_blocking,seconds));
+        main.postDelayed(() -> countdown(block),remaining - (seconds - 1) * 1000);
     }
     private String displayName(String pkg,String fallback) {
         if (getPackageName().equals(pkg)) return getString(R.string.app_name);

@@ -33,7 +33,7 @@ public final class LinkApp extends Application {
     private static final int REQUEST=27;
     Rules rules;
     boolean desired, busy, rootMode;
-    boolean retryEnabled=true, allowBanners=true;
+    boolean retryEnabled=true, allowBanners=true, sameDomain=true;
     String state="WAIT";
     Runnable refresh;
     void changed() { if(refresh!=null) refresh.run(); }
@@ -50,6 +50,7 @@ public final class LinkApp extends Application {
         store=getSharedPreferences("settings",MODE_PRIVATE);
         retryEnabled=store.getBoolean("retryEnabled",true);
         allowBanners=store.getBoolean("allowBanners",true);
+        sameDomain=store.getBoolean("sameDomain",true);
         try {
             rules=Rules.parse(store.getString("rules","G,1"));
             rootMode=store.getBoolean("rootMode",false);
@@ -57,7 +58,7 @@ public final class LinkApp extends Application {
             if (rootMode) state="OFF";
         } catch(IllegalArgumentException broken) { rules=new Rules(); desired=false; }
         args=new SheveryPrivilege.UserServiceArgs(new ComponentName(this,"guard.Guard"))
-                .daemon(true).debuggable(false).version(8).processNameSuffix("linkguard").tag("linkguard");
+                .daemon(true).debuggable(false).version(10).processNameSuffix("linkguard").tag("linkguard");
         // Both providers feed the same Shizuku v13 UserService protocol in the pinned API.
         SheveryPrivilege.addBinderDeadListener(() -> { if (!rootMode) disconnected("WAIT"); });
         SheveryPrivilege.addBinderReceivedListenerSticky(() -> { if (!rootMode) connect(false); });
@@ -197,6 +198,12 @@ public final class LinkApp extends Application {
         store.edit().putBoolean("allowBanners",enabled).apply();
         applySettings();
     }
+    void setSameDomain(boolean value) {
+        if (busy || sameDomain==value) return;
+        sameDomain=value;
+        store.edit().putBoolean("sameDomain",value).apply();
+        applySettings();
+    }
     private void applySettings() {
         if(desired && remote!=null) sync(false);
         else if(desired) connect(true);
@@ -208,6 +215,7 @@ public final class LinkApp extends Application {
         if(target==null) return;
         final boolean on=desired;
         final boolean allowRetry=retryEnabled, banners=allowBanners;
+        final boolean matchDomain=sameDomain;
         final String saved=rules.encode();
         final int g=++generation;
         final IBinder server=rootMode?rootOwner:SheveryPrivilege.getBinder();
@@ -217,7 +225,7 @@ public final class LinkApp extends Application {
             try {
                 if(!on) answer=target.pause();
                 else if(status) answer=target.status();
-                else answer=target.apply(saved,server,allowRetry,banners);
+                else answer=target.apply(saved,server,allowRetry,banners,matchDomain);
             } catch (Exception e) { answer="BIND"; }
             final String result=answer==null?"BIND":answer;
             main.post(() -> {

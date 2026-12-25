@@ -16,6 +16,26 @@ public final class Replay {
 
     private Replay() {}
 
+    // Only a retry by the original app may vary its web URL. Do not use
+    // suffixes, URL decoding or network lookups to compare authorities.
+    static boolean sameWebOrigin(String original, String retry) {
+        if (original.isEmpty() || retry.isEmpty() || original.length()>32768 || retry.length()>32768)
+            return false;
+        try {
+            URI a=new URI(original), b=new URI(retry);
+            String scheme=a.getScheme();
+            boolean https="https".equalsIgnoreCase(scheme);
+            if ((!https && !"http".equalsIgnoreCase(scheme)) || !scheme.equalsIgnoreCase(b.getScheme())
+                    || a.getHost()==null || !a.getHost().equalsIgnoreCase(b.getHost())
+                    || a.getRawUserInfo()!=null || b.getRawUserInfo()!=null
+                    || a.getRawAuthority().endsWith(":") || b.getRawAuthority().endsWith(":")) return false;
+            int standard=https?443:80;
+            int first=a.getPort()==-1 ? standard : a.getPort();
+            int second=b.getPort()==-1 ? standard : b.getPort();
+            return first>0 && first<=65535 && first==second;
+        } catch (URISyntaxException invalid) { return false; }
+    }
+
     public static boolean blankTest(String from, String to, String uri) {
         return "local.linkguard.app".equals(from) && Rules.CHROME.equals(to) && "about:blank".equals(uri);
     }
@@ -47,5 +67,17 @@ public final class Replay {
         Set<String> categories = blankTest(r.from,r.to,r.uri)
                 ? Collections.emptySet() : Collections.singleton(BROWSABLE);
         return new Policy.Request(r.from,r.to,VIEW,r.uri,r.component,null,categories,r.to,PREFIX+token);
+    }
+
+    // Chrome's IntentDispatcher forwards the tagged VIEW to ChromeTabbedActivity.
+    // This is a continuation inside the approved destination, never a new URL.
+    static boolean continuesInTarget(Policy.Request entry, Policy.Request next) {
+        return entry.identifier.equals(next.identifier) && entry.to.equals(next.to)
+                && (entry.from.equals(next.from) || entry.to.equals(next.from))
+                && entry.uri.equals(next.uri) && entry.action.equals(next.action)
+                && entry.type.equals(next.type) && entry.categories.equals(next.categories)
+                && (next.targetPackage.isEmpty() || entry.to.equals(next.targetPackage))
+                && !entry.component.equals(next.component)
+                && next.component.startsWith(entry.to+"/") && next.component.length()>entry.to.length()+1;
     }
 }

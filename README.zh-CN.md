@@ -1,10 +1,10 @@
 # 跳转管家 LinkGuard
 
-[下载正式版](https://github.com/zgat/LinkGuard/releases/latest) · [试用 1.0.8](https://github.com/zgat/LinkGuard/releases/tag/v1.0.8) · [查看发布记录](https://github.com/zgat/LinkGuard/releases) · [反馈问题](https://github.com/zgat/LinkGuard/issues) · [English](README.md)
+[下载正式版](https://github.com/zgat/LinkGuard/releases/latest) · [1.0.9 发布说明](https://github.com/zgat/LinkGuard/releases/tag/v1.0.9) · [查看发布记录](https://github.com/zgat/LinkGuard/releases) · [反馈问题](https://github.com/zgat/LinkGuard/issues) · [English](README.md)
 
 跳转管家让你决定一个应用能否通过链接或直接启动的方式打开另一个应用。可以全局询问、直接拦截，也可以按来源和目标单独设置。规则、白名单和确认窗口都由本机应用管理。
 
-需要 Android 13 及以上版本的主用户环境。1.0.8 预发布版支持两种模式。普通模式使用 [Shizuku](https://shizuku.rikka.app/guide/setup/) 或 [Shevery](https://github.com/HmnDev-Tech/Shevery) 的 ADB 服务，增强模式单独申请 Root 授权。两种模式都使用 Android 非公开接口，兼容性取决于设备。无需安装额外模块、更换默认浏览器或开启无障碍服务。
+需要 Android 13 及以上版本的主用户环境。普通模式使用 [Shizuku](https://shizuku.rikka.app/guide/setup/) 或 [Shevery](https://github.com/HmnDev-Tech/Shevery) 的 ADB 服务，增强模式单独申请 Root 授权。两种模式都使用 Android 非公开接口，兼容性取决于设备。无需安装额外模块、更换默认浏览器或开启无障碍服务。
 
 ## 安装、启用与更新
 
@@ -12,7 +12,7 @@
 
 跳转管家默认跟随 Android 系统语言列表，支持简体中文和英文。没有匹配语言时显示英文。在「设置 → 语言」中可以单独选择应用语言，也可以选「跟随系统」恢复自动选择。
 
-1. 如需试用预发布版，请下载 [LinkGuard-1.0.8.apk](https://github.com/zgat/LinkGuard/releases/download/v1.0.8/LinkGuard-1.0.8.apk)。如需正式版，请前往 [GitHub Releases](https://github.com/zgat/LinkGuard/releases/latest)。可用同一发布页的 `SHA256SUMS` 校验安装包。
+1. 下载 [LinkGuard-1.0.9.apk](https://github.com/zgat/LinkGuard/releases/download/v1.0.9/LinkGuard-1.0.9.apk)，用[发布页](https://github.com/zgat/LinkGuard/releases/tag/v1.0.9)的 `SHA256SUMS` 校验后安装。
 2. 使用**普通模式**时，保持「Root 增强模式」关闭。启动一个支持 Shizuku API 13 及以上版本的管理器，点「授权 Shizuku / Shevery」，再点「开启拦截」。即使手机已有 Root，普通模式也请选择管理器的 ADB 启动方式。
 3. 如果希望脱离 ADB 运行，可改用**增强模式**。打开「Root 增强模式」，点「授权 Root 并开启」，在 [KernelSU](https://kernelsu.org/guide/app-profile.html) 等管理器中允许跳转管家使用超级用户权限。Root 授权范围较广，请按需开启。切换模式会先暂停拦截并保留规则。只切换开关不会申请 Root。
 4. 确认显示「正在拦截」。在「每次询问」模式下，点「测试 Chrome 空白页」。选「保持拦截」会停留在原应用。如果 Chrome 有匹配的公开入口，点「允许一次」即可直接打开空白页。
@@ -21,7 +21,7 @@
 
 ### 检查更新
 
-应用内检查更新只显示正式版。请手动下载 [1.0.8 预发布版](https://github.com/zgat/LinkGuard/releases/tag/v1.0.8)，试用 ColorOS 系统工具放行。可直接覆盖安装官方 1.0.7 版并保留规则。
+1.0.9 可直接覆盖安装官方 1.0.1 至 1.0.8 版，保留已有规则。与 1.0.5 相比，新版增加了普通模式所需的 Shizuku 权限声明。Root 授权仍为可选项。
 
 打开「关于与更新」，点「检查更新」。应用从 [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) 查询最新正式版，按数字比较三段版本号，并检查发布中是否有对应的 APK。发现新版本后点「查看新版」，从发布页下载并确认安装。不会自动下载或安装。
 
@@ -57,11 +57,11 @@ SHA-256  94594395a5015197e901a862a8422bccace9f3cced2cdeac0213ef4c04938e2a
 
 ### ColorOS 系统工具
 
-在 **1.0.8 预发布版**中，从智能侧边栏（中转站所在的面板）或游戏助手点击应用图标，识别成功后会跳过下层应用的规则。普通和增强模式均支持，不受「放行系统通知横幅」开关影响。点「刷新」还可以查看「系统工具放行」次数。
+从智能侧边栏（中转站所在的面板）或游戏助手点击应用图标，识别成功后会跳过下层应用的规则。普通和增强模式均支持，不受「放行系统通知横幅」开关影响。点「刷新」还可以查看「系统工具放行」次数。
 
 只有识别到系统面板展开，才会放行从图标启动应用的请求。每次展开最多放行一次，面板收起后最多保留 350 毫秒。仅显示侧边把手或悬浮球时不会触发放行，应用自己的链接仍按规则处理。系统未提供启动归属时，同时发出的同类图标启动请求可能占用这次机会。无法识别面板或启动延迟过长时，仍按普通规则处理。
 
-已在运行 ColorOS 17 的一加 Pad 上观察到两种面板和启动方式，尚未在平板上实测完整拦截流程。若显示「通知和系统工具识别不可用」，点击通知或系统工具里的图标仍可能命中普通规则。
+在运行 ColorOS 17 的一加 Pad 上，1.0.8 使用 Shizuku 13.5.4 普通模式实测，侧边栏打开 Chrome、游戏助手打开哔哩哔哩均获放行，目标应用当时已在后台运行。若显示「通知和系统工具识别不可用」，点击通知或系统工具里的图标仍可能命中普通规则。
 
 ### 批量选择和调整
 
@@ -77,14 +77,18 @@ SHA-256  94594395a5015197e901a862a8422bccace9f3cced2cdeac0213ef4c04938e2a
 
 ### 询问和暂停
 
-系统要求立即作出启动决定。需要询问时，服务先拒绝本次请求，再显示确认窗口。20 秒不操作按拒绝处理。
+系统要求立即作出启动决定。需要询问时，管家先拦截请求，再显示确认窗口。「保持拦截」按钮显示 10 秒倒计时，点它可立即拒绝。倒计时结束后，窗口自动关闭，跳转仍被拦截。
 
 点「允许一次」，管家会尝试直接打开支持的公开链接。确认后，管家以普通应用身份核对原目标应用和组件能否接收这个链接，再向该组件发出新的 `VIEW` 请求。不转发原请求的私有参数、URI 授权或启动标志。高权限服务不会代开外部链接。
 
-「设置 → 允许在 15 秒内重试」同时适用于普通模式和增强模式。
+浏览器收到许可后，可能还要把同一链接交给自己的标签页。1.0.9 允许这一步内部转交一次，无需再次确认。
 
-- **开启（默认）**。无法直接打开时，点「允许一次」后请在 15 秒内回到原应用再点一次。原应用的自动重试和管家的直接打开共用一次许可，先匹配的请求会用掉它。切换前台应用或锁屏会取消许可。
-- **关闭**。能直接打开的链接仍可点「允许一次」。无法还原目标页面时，询问窗口只显示拦截说明和「知道了」。直接打开失败也不会给原应用留下重试许可。
+**设置 → 允许在 10 秒内重试**默认开启，普通和增强模式均适用。点「允许一次」时才开始计算这 10 秒。若许可还没用掉，可回到原应用，向同一目标应用的同一入口重试一次。管家直接打开、原应用自动重试、手动重试共用这一次许可。切换前台应用或锁屏会取消许可。关闭此选项后，管家只尝试直接打开，无法还原的跳转保持拦截。
+
+在「重试匹配方式」中选择链接范围。
+
+- **同域名（默认）**适合跳转登录、一次性二维码等场景。HTTP 或 HTTPS 链接的协议、完整域名和有效端口必须相同，路径和参数可以变化。更换子域名会再次询问。非网页链接仍须完全相同。
+- **同链接**要求完整链接相同。登录码或扫码链接变化时会再次询问。
 
 微信小程序、登录和支付可能依赖原调用方或额外参数。两种模式下，Android 都会[从启动回调中移除私有参数](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/services/core/java/com/android/server/wm/ActivityStarter.java#1330)。同一个组件打开的不同页面没有链接时可能无法区分。Root 可以省去 ADB 连接，仍然无法恢复这些隐藏参数。
 
@@ -92,6 +96,7 @@ SHA-256  94594395a5015197e901a862a8422bccace9f3cced2cdeac0213ef4c04938e2a
 
 ## 适用范围和隐私
 
+- 在运行 ColorOS 17 的一加 Pad 上，Shizuku 13.5.4 偶尔会在新进程启动时退出，导致拦截中断。遇到此问题时，可使用 [Shizuku 13.6.0](https://github.com/RikkaApps/Shizuku/releases/tag/v13.6.0) 或 [Shevery](https://github.com/HmnDev-Tech/shevery/releases)。重新启动授权服务后，返回跳转管家点「刷新」，确认显示「正在拦截」。
 - 1.0.2 的规则界面和拦截服务已在一加 15、ColorOS 17、Shevery 15.0.r1152 的主用户上测试。Android 版本满足安装条件并不保证设备兼容。
 - [Android 启动回调](https://android.googlesource.com/platform/frameworks/base/+/793b7f8/core/java/android/app/IActivityController.aidl)给出目标包名和精简的启动请求。来源由前台应用推断。分屏、后台唤起和快速切换时可能误判或漏过。网页内部跳转、标准文件分享和电话短信不在检查范围内。小程序或 SDK 如果没有触发可观察的界面启动，也可能绕过拦截。
 - 拦截服务检查主屏上窗口的所属 UID、类型和输入标志。识别独立的简洁横幅时，还会检查可交互区域的位置和大小，并要求 Binder 工作归属 UID 与系统界面吻合。识别 ColorOS 面板时，会核对系统应用是否独占该 UID，并检查可交互区域大小。这些信号无法证明实际点击。管家不读取通知正文或触摸事件，无需授予通知读取权限。

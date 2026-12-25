@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-LinkGuard-Noncommercial-NoClaude-1.0 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="local.linkguard.app" android:versionCode="9" android:versionName="1.0.8">
+    package="local.linkguard.app" android:versionCode="10" android:versionName="1.0.9">
     <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="36" />
     <uses-permission android:name="com.hamondev.shevery.permission.PRIVILEGED_API" />
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />

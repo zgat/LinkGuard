@@ -44,6 +44,7 @@ public final class Main extends Activity {
     Button master, retry;
     TextView status, detail, method;
     private Switch rootMode, retrySetting, bannerSetting;
+    private RadioButton exactRetry, domainRetry;
     private TextView accessHint;
     TextView sourceSummary,targetSummary;
     int ink,muted,accent,paper,card,soft,line,buttonText,danger;
@@ -137,6 +138,14 @@ public final class Main extends Activity {
             retrySetting.setChecked(app.retryEnabled);
         });
         label(retryCard,getString(R.string.retry_setting_hint),14,muted,false);
+        TextView scope=label(retryCard,getString(R.string.retry_scope),15,ink,true);
+        gap(scope,15);
+        RadioGroup choices=new RadioGroup(this);
+        choices.setOrientation(LinearLayout.VERTICAL);
+        choices.setSaveEnabled(false);
+        retryCard.addView(choices,new LinearLayout.LayoutParams(-1,-2));
+        exactRetry=retryOption(choices,R.string.same_link,R.string.same_link_hint,false);
+        domainRetry=retryOption(choices,R.string.same_domain,R.string.same_domain_hint,true);
         LinearLayout bannerCard=block(card,12);
         bannerSetting=settingSwitch(bannerCard,R.string.banner_setting);
         bannerSetting.setOnClickListener(v -> {
@@ -148,6 +157,22 @@ public final class Main extends Activity {
         section(getString(R.string.about));
         new UpdatePanel(this,block(card,0));
         render();
+    }
+    private RadioButton retryOption(RadioGroup parent,int title,int hint,boolean domain) {
+        RadioButton option=new RadioButton(this);
+        option.setId(View.generateViewId());
+        option.setSaveEnabled(false);
+        option.setFilterTouchesWhenObscured(true);
+        option.setText(title);
+        option.setTextSize(15);
+        option.setTextColor(ink);
+        option.setButtonTintList(android.content.res.ColorStateList.valueOf(accent));
+        option.setMinHeight(dp(46));
+        parent.addView(option,new RadioGroup.LayoutParams(-1,-2));
+        TextView explanation=label(parent,getString(hint),14,muted,false);
+        explanation.setPaddingRelative(dp(32),0,0,dp(5));
+        option.setOnClickListener(v -> app.setSameDomain(domain));
+        return option;
     }
     private Switch settingSwitch(LinearLayout parent,int title) {
         Switch control=new Switch(this);
@@ -220,6 +245,11 @@ public final class Main extends Activity {
         rootMode.setEnabled(!app.busy);
         retrySetting.setChecked(app.retryEnabled);
         retrySetting.setEnabled(!app.busy);
+        (app.sameDomain ? domainRetry : exactRetry).setChecked(true);
+        exactRetry.setEnabled(app.retryEnabled && !app.busy);
+        domainRetry.setEnabled(app.retryEnabled && !app.busy);
+        exactRetry.setAlpha(app.retryEnabled ? 1f : .5f);
+        domainRetry.setAlpha(app.retryEnabled ? 1f : .5f);
         bannerSetting.setChecked(app.allowBanners);
         bannerSetting.setEnabled(!app.busy);
         accessHint.setText(app.rootMode?R.string.root_hint:R.string.standard_hint);

@@ -128,7 +128,7 @@ public final class ReplayTest {
         check(p.start(link(URI+"x"),8)>0,"different link silenced");
         p=policy();
         r=approve(p);
-        check(p.start(link(URI+"x"),5)>0 && p.start(r,6)==Policy.DENY,"superseded replay");
+        check(p.start(link("https://other.example.org/page"),5)>0 && p.start(r,6)==Policy.DENY,"superseded replay");
         ShadeState shade=new ShadeState();
         p=new Policy(Set.of(),"org.example.launcher",new Rules(),shade);
         p.foreground(SOURCE);
@@ -160,7 +160,7 @@ public final class ReplayTest {
             tagged=approve(p);
             check(p.start(LINK,3+Replay.DELIVERY_MS)==Policy.DENY,"manual fallback during UI delivery");
             check(p.start(tagged,4+Replay.DELIVERY_MS)==Policy.DENY,"expired UI request allowed");
-            check(p.start(LINK,5+Replay.DELIVERY_MS)>0,"failed resolution left a 15-second retry");
+            check(p.start(LINK,5+Replay.DELIVERY_MS)>0,"failed resolution left a 10-second retry");
             p=new Policy(Set.of(),"org.example.launcher",new Rules(),new ShadeState(),false,banners);
             p.foreground(SOURCE);
             tagged=approve(p);

@@ -70,7 +70,8 @@ public final class Guard extends IGuard.Stub {
             return "TIMEOUT";
         }
     }
-    @Override public String apply(String text, IBinder server, boolean retryEnabled, boolean allowBanners) {
+    @Override public String apply(String text, IBinder server, boolean retryEnabled, boolean allowBanners,
+                                  boolean sameDomain) {
         check();
         Rules next = Rules.parse(text);
         return call(() -> {
@@ -90,7 +91,8 @@ public final class Guard extends IGuard.Stub {
                 if (owner!=null && !owner.equals(present)) { stop("LOST"); return problem; }
                 if (owner==null && !"none".equals(present)) return problem="BUSY";
                 if (owner!=null && text.equals(current) && policy!=null
-                        && policy.retryEnabled==retryEnabled && policy.allowBanners==allowBanners) return counts();
+                        && policy.retryEnabled==retryEnabled && policy.allowBanners==allowBanners
+                        && policy.sameDomain==sameDomain) return counts();
                 phase="TASK_OBSERVER";
                 if (!observing) { os.observe(tasks,true); observing=true; }
                 phase="SCREEN_EVENTS";
@@ -102,7 +104,7 @@ public final class Guard extends IGuard.Stub {
                     registered=true;
                 }
                 phase="SYSTEM_LIST";
-                Policy nextPolicy = new Policy(os.systemApps(),os.home,next,shade,retryEnabled,allowBanners);
+                Policy nextPolicy = new Policy(os.systemApps(),os.home,next,shade,retryEnabled,allowBanners,sameDomain);
                 phase="TOP";
                 String front = os.front();
                 // The grant panel can briefly leave the active task without a top

@@ -10,7 +10,9 @@ import java.util.Set;
 /** Pure launch policy. Called on Binder threads. No I/O, IPC or UI here. */
 public final class Policy {
     static final int PASS = 0, DENY = -1, GRANTED = -2, FROM_SHADE = -3, FROM_BANNER = -4, FROM_TOOL = -5;
-    static final long QUESTION_MS = 20000L, GRANT_MS = 15000L, FALLBACK_MS = 3000L;
+    // The prompt deadline starts at interception. Only approval starts a fresh retry window.
+    public static final long QUESTION_MS = 10000L;
+    static final long GRANT_MS = 10000L, FALLBACK_MS = 3000L;
     static final String STOCK = "com.heytap.browser", EDGE = "com.microsoft.emmx",
             CHROME = "com.android.chrome";
     private static final Set<String> LOCAL = new HashSet<>(Arrays.asList(
@@ -24,9 +26,9 @@ public final class Policy {
     private final String home;
     private final Rules rules;
     private final ShadeState shade;
-    final boolean retryEnabled, allowBanners;
+    final boolean retryEnabled, allowBanners, sameDomain;
     private int serial;
-    private Request pending, grant, replay, recent;
+    private Request pending, grant, replay, recent, handoff;
     static final long DUPLICATE_MS = 1200L;
     private long recentUntil;
     private String top, refusedTarget;
@@ -59,7 +61,10 @@ public final class Policy {
         }
         private static String clean(String s) { return s == null ? "" : s; }
         boolean matches(Request b) {
-            return from.equals(b.from) && to.equals(b.to) && uri.equals(b.uri)
+            return uri.equals(b.uri) && sameRoute(b);
+        }
+        boolean sameRoute(Request b) {
+            return from.equals(b.from) && to.equals(b.to)
                     && component.equals(b.component) && action.equals(b.action)
                     && type.equals(b.type) && categories.equals(b.categories)
                     && targetPackage.equals(b.targetPackage) && identifier.equals(b.identifier);
@@ -101,12 +106,17 @@ public final class Policy {
     }
     Policy(Set<String> system, String home, Rules rules, ShadeState shade, boolean retryEnabled,
             boolean allowBanners) {
+        this(system,home,rules,shade,retryEnabled,allowBanners,true);
+    }
+    Policy(Set<String> system, String home, Rules rules, ShadeState shade, boolean retryEnabled,
+            boolean allowBanners, boolean sameDomain) {
         this.system = new HashSet<>(system);
         this.home = home;
         this.rules = Rules.parse(rules.encode());
         this.shade = shade;
         this.retryEnabled = retryEnabled;
         this.allowBanners = allowBanners;
+        this.sameDomain = sameDomain;
     }
     private boolean excluded(String p) {
         if (p == null || p.isEmpty() || ESSENTIAL.contains(p) || p.equals(home)) return true;
@@ -117,6 +127,8 @@ public final class Policy {
         if (pkg == null || !pkg.equals(top)) {
             shade.cancel();
             pending = grant = replay = recent = null;
+            // The dispatcher may become foreground before forwarding the VIEW.
+            if (handoff!=null && !handoff.to.equals(pkg)) handoff=null;
             refusedTarget = null;
             expires = refusedUntil = 0;
             top = pkg;
@@ -143,15 +155,23 @@ public final class Policy {
         expires = now + approvalMs();
         pending = null;
     }
-    private int consumeGrant(long now) {
+    private int consumeGrant(long now,boolean tagged) {
         // The caller may be retrying at the same time as our confirmation activity.
         // Both requests spend one grant. Suppress a second prompt during the switch.
         if (replay!=null) {
             recent = grant;
             recentUntil = now + DUPLICATE_MS;
+            handoff = tagged ? replay : null;
         }
         grant = replay = null;
         return GRANTED;
+    }
+    private boolean retryMatches(Request approved,Request incoming) {
+        if (approved==null || !approved.sameRoute(incoming)) return false;
+        if (approved.uri.equals(incoming.uri)) return true;
+        return retryEnabled && sameDomain && Replay.VIEW.equals(incoming.action)
+                && incoming.identifier.isEmpty() && incoming.type.isEmpty()
+                && Replay.sameWebOrigin(approved.uri,incoming.uri);
     }
 
     private void refused(String target,long at) {
@@ -168,7 +188,11 @@ public final class Policy {
         // A delayed or altered synthetic launch must never become a new question,
         // a notification exemption, or an unrestricted launch after a task switch.
         if (r.identifier.startsWith(Replay.PREFIX)) {
-            return replay!=null && replay.matches(r) ? consumeGrant(now) : DENY;
+            if (replay!=null && replay.matches(r)) return consumeGrant(now,true);
+            if (handoff==null || top==null || !top.equals(r.from)
+                    || !Replay.continuesInTarget(handoff,r)) return DENY;
+            handoff=null;
+            return PASS;
         }
         // An unattributed banner or tool must not override a pending decision,
         // recent refusal or one-time grant. Exempt launches also spend a pass.
@@ -184,7 +208,7 @@ public final class Policy {
         // grant from the application that remains visible underneath.
         if (source!=ShadeState.Surface.NONE) {
             // A prompt for the app underneath may still be queued on the handler.
-            pending = grant = replay = null;
+            pending = grant = replay = handoff = null;
             expires = 0;
             if (source==ShadeState.Surface.TOOL) return FROM_TOOL;
             return source==ShadeState.Surface.PANEL ? FROM_SHADE : FROM_BANNER;
@@ -198,10 +222,10 @@ public final class Policy {
             return DENY;
         }
         if (direct && retry) return DENY;
-        if (grant != null && grant.matches(r)) return retryEnabled ? consumeGrant(now) : DENY;
-        if (recent != null && recent.matches(r)) return DENY;
+        if (retryMatches(grant,r)) return retryEnabled ? consumeGrant(now,false) : DENY;
+        if (recent!=null && recent.matches(r)) return DENY;
         if (pending != null) return DENY;
-        grant = replay = null;
+        grant = replay = handoff = null;
         pending = r;
         if (++serial <= 0) serial = 1;
         expires = now + QUESTION_MS;
@@ -231,6 +255,6 @@ public final class Policy {
             expires = 0;
         }
         if (now >= refusedUntil) refusedTarget = null;
-        if (now >= recentUntil) recent = null;
+        if (now >= recentUntil) recent = handoff = null;
     }
 }
