@@ -58,7 +58,7 @@ public final class LinkApp extends Application {
             if (rootMode) state="OFF";
         } catch(IllegalArgumentException broken) { rules=new Rules(); desired=false; }
         args=new SheveryPrivilege.UserServiceArgs(new ComponentName(this,"guard.Guard"))
-                .daemon(true).debuggable(false).version(11).processNameSuffix("linkguard").tag("linkguard");
+                .daemon(true).debuggable(false).version(12).processNameSuffix("linkguard").tag("linkguard");
         // Both providers feed the same Shizuku v13 UserService protocol in the pinned API.
         SheveryPrivilege.addBinderDeadListener(() -> { if (!rootMode) disconnected("WAIT"); });
         SheveryPrivilege.addBinderReceivedListenerSticky(() -> { if (!rootMode) connect(false); });
@@ -68,9 +68,10 @@ public final class LinkApp extends Application {
                 connect(false);
             }
         });
-        if(!rootMode && !SheveryPrivilege.pingBinder()) {
+        // A slow lookup must not queue service setup behind it when Shizuku pushes first.
+        if(!rootMode) new Thread(() -> {
             try { SheveryPrivilege.connectFast(this); } catch (RuntimeException ignored) {}
-        }
+        },"LinkGuard-discovery").start();
     }
     private final ServiceConnection connection=new ServiceConnection() {
         @Override public void onServiceConnected(ComponentName c, IBinder b) {

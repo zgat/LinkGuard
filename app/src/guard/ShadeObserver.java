@@ -12,7 +12,7 @@ import android.view.InputWindowHandle;
 import android.view.WindowManager;
 import android.window.WindowInfosListener;
 
-/** Optional signal for both backends. No window names, input events or notifications are read. */
+/** Optional window metadata for both backends. No clipboard, touch or notification contents. */
 final class ShadeObserver extends WindowInfosListener implements AutoCloseable {
     private final ShadeState state;
     private final ShadeState.Filter filter;
@@ -43,7 +43,7 @@ final class ShadeObserver extends WindowInfosListener implements AutoCloseable {
         try { trusted=flags.getField("TRUSTED_OVERLAY").getInt(null); }
         catch (ReflectiveOperationException | SecurityException unsupported) { /* Keep notifications working. */ }
         ToolPanel.Owners tools = new ToolPanel.Owners(toolUid(pm,ToolPanel.SIDEBAR),
-                toolUid(pm,ToolPanel.GAMES),trusted,excluded);
+                toolUid(pm,ToolPanel.GAMES),toolUid(pm,ToolPanel.METIS),trusted,excluded);
         ShadeObserver watcher = new ShadeObserver(state,
                 new ShadeState.Filter(uid,type,subPanel,excluded,nonFocus,banner),tools);
         Pair<InputWindowHandle[],DisplayInfo[]> initial = watcher.register();
@@ -83,7 +83,7 @@ final class ShadeObserver extends WindowInfosListener implements AutoCloseable {
                 return;
             }
             ShadeState.Surface best = ShadeState.Surface.NONE;
-            int toolUid=ToolPanel.NONE;
+            int toolUid=ToolPanel.NONE, linkUid=ToolPanel.NONE;
             for (InputWindowHandle w:windows) {
                 if (w==null) continue;
                 if (w.ownerUid!=filter.ownerUid) {
@@ -96,15 +96,31 @@ final class ShadeObserver extends WindowInfosListener implements AutoCloseable {
                 }
                 ShadeState.Surface hit = filter.match(w.displayId,w.ownerUid,w.layoutParamsType,
                         w.inputConfig,layout(w));
+                // System UI renders the card, but Metis launches the selected link.
+                // Keep it separate from banners even with the banner option enabled.
+                if (hit==ShadeState.Surface.AUXILIARY) {
+                    int source=linkSource(w);
+                    if (source!=ToolPanel.NONE) {
+                        linkUid=source;
+                        continue;
+                    }
+                }
                 if (best==ShadeState.Surface.NONE && hit==ShadeState.Surface.NONE && compact(w,displays))
                     hit = ShadeState.Surface.AUXILIARY;
                 if (hit.ordinal()>best.ordinal()) best = hit;
             }
-            state.update(best,filter.ownerUid,toolUid,SystemClock.elapsedRealtime());
+            state.update(best,filter.ownerUid,toolUid,linkUid,SystemClock.elapsedRealtime());
         } catch (RuntimeException | LinkageError unsupported) {
             stopped = true;
             state.reset();
         }
+    }
+    private int linkSource(InputWindowHandle w) {
+        try {
+            if (w.touchableRegion!=null && w.touchableRegion.getBounds(bounds))
+                return tools.linkSource(w.inputConfig,w.name);
+        } catch (LinkageError | RuntimeException unsupported) { /* Other surfaces still work. */ }
+        return ToolPanel.NONE;
     }
     private boolean expandedTool(InputWindowHandle w,DisplayInfo[] displays) {
         if (displays==null) return false;

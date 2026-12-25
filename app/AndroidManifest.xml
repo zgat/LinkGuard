@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-LinkGuard-Noncommercial-NoClaude-1.0 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="local.linkguard.app" android:versionCode="12" android:versionName="1.1.0">
+    package="local.linkguard.app" android:versionCode="13" android:versionName="1.1.1">
     <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="36" />
     <uses-permission android:name="com.hamondev.shevery.permission.PRIVILEGED_API" />
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
@@ -22,7 +22,7 @@
             android:authorities="local.linkguard.app.shizuku" android:enabled="true"
             android:exported="true" android:multiprocess="false"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
-        <provider android:name="com.hamondev.shevery.api.SheveryProvider"
+        <provider android:name=".PassiveSheveryProvider"
             android:authorities="local.linkguard.app.shevery" android:enabled="true"
             android:exported="true" android:multiprocess="false" />
         <activity android:name=".Main" android:exported="true" android:launchMode="singleTop">

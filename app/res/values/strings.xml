@@ -24,7 +24,7 @@
     <string name="rule_priority">"Specific sources take priority, then specific destinations. App rules override allowlists and the global default. They also cover direct component launches, which may include sign-in or payment."</string>
     <string name="how_to">"How to allow a launch"</string>
     <string name="retry_hint">"Allow once tries to open the original link immediately. The destination can return to the original app once within 120 seconds. Locking the screen or switching to a third app cancels the return. Block rules still apply."</string>
-    <string name="limits">"LinkGuard infers the source from the foreground app. Recognized notification taps and app icons in ColorOS Smart Sidebar and Game Assistant can skip its rules. Split screen, background requests and quick app switches can cause mistakes."</string>
+    <string name="limits">"LinkGuard infers the source from the foreground app. It skips that app’s rules for recognized notification taps, the ColorOS Open prompt for copied links, and shortcuts in Smart Sidebar and Game Assistant. Split screen, background requests and quick app switches can cause mistakes."</string>
     <string name="privacy">"Rules stay on this device. LinkGuard does not log URLs. After rebooting, start the service and check for Active status. Pause interception before uninstalling."</string>
     <string name="test_chrome">"Test Chrome blank page"</string>
     <string name="about">"About and updates"</string>

@@ -17,7 +17,7 @@ public final class RedirectTest {
     private static final String LAUNCHER="android.intent.category.LAUNCHER";
     private static final int SYSTEM_UI=10777, APP_UID=10321, SHADE=2040, SUB_PANEL_TYPE=2017;
     private static final int NON_FOCUS=4, BANNER_FLAGS=8|32;
-    private static final int SIDEBAR=10801, GAMES=10802;
+    private static final int SIDEBAR=10801, GAMES=10802, METIS=10803;
     private static int count;
 
     private static void check(boolean ok,String message) {
@@ -336,20 +336,27 @@ public final class RedirectTest {
     private static void toolWindows() {
         // Synthetic UIDs and input bits. Types and touch regions come from a ColorOS 17 Pad.
         int trusted=256, excluded=1|2|8|16;
-        ToolPanel.Owners owners=new ToolPanel.Owners(SIDEBAR,GAMES,trusted,excluded);
+        ToolPanel.Owners owners=new ToolPanel.Owners(SIDEBAR,GAMES,METIS,trusted,excluded);
         check(owners.matches(0,SIDEBAR,2314,trusted),"sidebar panel");
         check(owners.matches(0,GAMES,2038,trusted|NON_FOCUS),"non-focusable game panel");
         check(!owners.matches(0,GAMES,1,trusted),"games activity");
         check(!owners.matches(0,GAMES,2314,trusted) && !owners.matches(0,SIDEBAR,2038,trusted),"swapped types");
         for (int uid:new int[]{APP_UID,1000,110801,-1}) {
             check(!owners.matches(0,uid,2314,trusted),"wrong owner");
-            check(!new ToolPanel.Owners(uid,GAMES,trusted,excluded).matches(1,uid,2314,trusted),"other display");
-            if (uid!=APP_UID) check(!new ToolPanel.Owners(uid,GAMES,trusted,excluded)
+            check(!new ToolPanel.Owners(uid,GAMES,METIS,trusted,excluded).matches(1,uid,2314,trusted),"other display");
+            if (uid!=APP_UID) check(!new ToolPanel.Owners(uid,GAMES,METIS,trusted,excluded)
                     .matches(0,uid,2314,trusted),"invalid or secondary UID");
         }
         check(!owners.matches(1,SIDEBAR,2314,trusted),"secondary display");
         check(!owners.matches(0,GAMES,2038,NON_FOCUS),"untrusted");
-        check(!new ToolPanel.Owners(SIDEBAR,GAMES,0,excluded).matches(0,SIDEBAR,2314,trusted),"unknown flag");
+        check(!new ToolPanel.Owners(SIDEBAR,GAMES,METIS,0,excluded).matches(0,SIDEBAR,2314,trusted),"unknown flag");
+        check(owners.linkSource(trusted|NON_FOCUS,"abcd123 SeedlingCard")==METIS,"system link card");
+        check(owners.linkSource(NON_FOCUS,"SeedlingCard")==ToolPanel.NONE,"untrusted card");
+        for (String name:new String[]{null,"","Toast","a SeedlingCard2","not-hex SeedlingCard","other.SeedlingCard"})
+            check(owners.linkSource(trusted,name)==ToolPanel.NONE,"unrelated sub-panel");
+        for (int uid:new int[]{ToolPanel.NONE,1000,110803})
+            check(new ToolPanel.Owners(SIDEBAR,GAMES,uid,trusted,excluded)
+                    .linkSource(trusted,"SeedlingCard")==ToolPanel.NONE,"invalid card source");
         for (int mask:new int[]{1,2,8,16})
             check(!owners.matches(0,GAMES,2038,trusted|mask),"hidden, cloned or non-touchable");
         check(ToolPanel.expanded(6360,9000,2120,3000),"expanded sidebar");
@@ -464,6 +471,58 @@ public final class RedirectTest {
         state.update(NONE,SYSTEM_UI,SIDEBAR,128);
         check(p.start(icon,129,SIDEBAR)==Policy.FROM_TOOL && p.start(link,130)>0,"clear stale grant");
     }
+    private static void copiedLinks() throws Exception {
+        Rules block=new Rules();
+        block.put(WX,Rules.ALL,Rules.BLOCK);
+        String chrome=Rules.CHROME, component=chrome+"/com.google.android.apps.chrome.IntentDispatcher";
+        Policy.Request web=new Policy.Request(WX,chrome,VIEW,"https://example.org/",component,null,null);
+        for (Policy.Request r:List.of(web,link(WX,"com.taobao.taobao"),link(WX,"com.xunmeng.pinduoduo"))) {
+            for (int uid:new int[]{METIS,-1}) {
+                ShadeState state=new ShadeState();
+                Policy p=new Policy(Set.of(),HOME,block,state,false,false);
+                p.foreground(WX);
+                state.interactive(true);
+                state.update(NONE,SYSTEM_UI,ToolPanel.NONE,METIS,100);
+                check(p.start(r,5300,uid)==Policy.FROM_TOOL,"copied link inherited WeChat's rule");
+                state.update(NONE,SYSTEM_UI,ToolPanel.NONE,METIS,5400);
+                check(p.start(r,5401,uid)==Policy.DENY,"second launch used the same card");
+            }
+        }
+        ShadeState state=new ShadeState();
+        Policy p=new Policy(Set.of(),HOME,block,state);
+        p.foreground(WX);
+        state.interactive(true);
+        check(p.start(web,1,METIS)==Policy.DENY,"attribution without a system card");
+        state.update(NONE,SYSTEM_UI,ToolPanel.NONE,METIS,4000);
+        for (Policy.Request r:List.of(direct(WX,chrome,MAIN),direct(WX,chrome,VIEW),
+                new Policy.Request(WX,chrome,VIEW,web.uri,component,null,null,SOURCE,null),
+                new Policy.Request(WX,chrome,VIEW,web.uri,component,null,null,chrome,"other"),
+                new Policy.Request(WX,chrome,VIEW,web.uri,SOURCE+"/.Open",null,null)))
+            check(p.start(r,4001,METIS)!=Policy.FROM_TOOL,"mismatched request took the card");
+        check(p.start(web,4002,APP_UID)==Policy.DENY,"app consumed a link card");
+        check(p.start(web,4003)==Policy.DENY,"unattributed retry bypassed rejection");
+        check(p.start(web,4004,METIS)==Policy.FROM_TOOL,"valid caller lost card");
+        state.update(NONE,SYSTEM_UI,5000);
+        state.update(NONE,SYSTEM_UI,ToolPanel.NONE,METIS,5100);
+        state.update(NONE,SYSTEM_UI,5200);
+        check(p.start(web,5201)==Policy.DENY,"dismissed card without attribution");
+        check(p.start(web,5200+ShadeState.COLLAPSE_MS,METIS)==Policy.DENY,"stale card");
+        state.update(NONE,SYSTEM_UI,ToolPanel.NONE,METIS,6000);
+        state.update(NONE,SYSTEM_UI,ToolPanel.NONE,METIS,9000);
+        check(p.start(web,6000+ToolPanel.LINK_CARD_MS,METIS)==Policy.DENY,"stuck card renewed");
+        state.update(NONE,SYSTEM_UI,17000);
+        state.update(NONE,SYSTEM_UI,ToolPanel.NONE,METIS,18000);
+        state.interactive(false);
+        state.interactive(true);
+        check(p.start(web,18001,METIS)==Policy.DENY,"card survived lock");
+        state.update(NONE,SYSTEM_UI,19000);
+        state.update(NONE,SYSTEM_UI,ToolPanel.NONE,METIS,20000);
+        p.foreground(HOME); p.foreground(WX);
+        check(p.start(web,20001,METIS)==Policy.DENY,"card survived foreground switch");
+        state.update(NONE,SYSTEM_UI,21000);
+        state.update(NONE,SYSTEM_UI,ToolPanel.NONE,METIS,22000);
+        race(p,web,22001,METIS,Policy.FROM_TOOL);
+    }
     public static void main(String[] args) throws Exception {
         sequences();
         scope();
@@ -474,6 +533,7 @@ public final class RedirectTest {
         toolWindows();
         toolLaunches();
         toolDecisions();
+        copiedLinks();
         System.out.println("PASS "+count+" cross-app and system surface checks, one pass per 80 concurrent attempts per surface");
     }
 }

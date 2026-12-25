@@ -1,6 +1,6 @@
 # LinkGuard
 
-[Download stable](https://github.com/zgat/LinkGuard/releases/latest) · [1.1.0 release notes](https://github.com/zgat/LinkGuard/releases/tag/v1.1.0) · [All releases](https://github.com/zgat/LinkGuard/releases) · [Report an issue](https://github.com/zgat/LinkGuard/issues) · [简体中文](README.zh-CN.md)
+[Download stable](https://github.com/zgat/LinkGuard/releases/latest) · [ColorOS optimizations](#coloros-optimizations) · [Other Android systems](#support-for-other-android-systems) · [All releases](https://github.com/zgat/LinkGuard/releases) · [Report an issue](https://github.com/zgat/LinkGuard/issues) · [简体中文](README.zh-CN.md)
 
 LinkGuard lets you decide when one Android app can open another through a link or a direct launch. Ask every time, block by default, or set rules for specific apps. Rules, allowlists, and prompts stay on your device.
 
@@ -12,7 +12,7 @@ LinkGuard requires Android 13 or later on the primary profile. Standard mode use
 
 LinkGuard follows the Android language list by default. It supports English and Simplified Chinese and falls back to English. Choose **Settings → Language** to override the system or select **Follow system** to switch back.
 
-1. Download [LinkGuard-1.1.0.apk](https://github.com/zgat/LinkGuard/releases/download/v1.1.0/LinkGuard-1.1.0.apk) and verify it against `SHA256SUMS` on the [release page](https://github.com/zgat/LinkGuard/releases/tag/v1.1.0). Install the APK.
+1. Download [LinkGuard-1.1.1.apk](https://github.com/zgat/LinkGuard/releases/download/v1.1.1/LinkGuard-1.1.1.apk). Verify it against `SHA256SUMS` on the [1.1.1 release page](https://github.com/zgat/LinkGuard/releases/tag/v1.1.1) before installing.
 2. For **standard mode**, leave **Enhanced mode (Root)** off. Start one ADB manager supporting Shizuku API 13 or later. Tap **Authorize Shizuku / Shevery** and then **Enable interception**. Use the ADB startup option even on a rooted device.
 3. For **enhanced mode**, turn on **Enhanced mode (Root)** and tap **Authorize Root and enable**. Grant LinkGuard superuser access in [KernelSU](https://kernelsu.org/guide/app-profile.html) or your root manager. This grants broad privileges. No ADB connection is required. Switching modes pauses interception and keeps your rules. The switch alone never requests root.
 4. Check for **Active**. With **Ask every time** selected, tap **Test Chrome blank page**. **Keep blocking** leaves you in LinkGuard. **Allow once** should open the blank page immediately if Chrome provides a matching entry.
@@ -21,7 +21,9 @@ After rebooting, restart the ADB service in standard mode or enable interception
 
 ### Check for updates
 
-Install 1.1.0 (version code 12) over official versions 1.0.1 through 1.0.9 to keep your rules. This includes both 1.0.9 builds (version codes 10 and 11). Permissions are unchanged from 1.0.9. If you are upgrading from 1.0.5, standard mode now declares the Shizuku permission. Root access remains optional.
+Install 1.1.1 (version code 13) over official versions 1.0.1 through 1.1.0 to keep your rules. This includes both 1.0.9 builds (version codes 10 and 11). Permissions are unchanged from 1.1.0. If you are upgrading from 1.0.5, standard mode now declares the Shizuku permission. Root access remains optional.
+
+Version 1.1.1 fixes a cold start delay caused by repeated initialization of the authorization provider. Standard mode connects in the background, so the home screen may appear before interception is active. Enhanced mode skips this connection on startup.
 
 Under **About and updates**, tap **Check for updates**. LinkGuard queries the [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) for the latest stable release, compares the three version components numerically, and checks for a matching APK. Tap **View new version** to open the release page. You control the download and installation.
 
@@ -62,14 +64,6 @@ For example, to let your browser open other apps except a shopping app, add the 
 - On supported systems, each shade opening or banner appearance allows at most one launch, including up to 350 ms after it closes. Without launch attribution, only a standard banner window qualifies, for at most 10 seconds. A background launch may use that opportunity. Custom banners and delayed launches may be missed.
 - Tap **Refresh** to see separate counts for launches blocked without a link, launches allowed via the shade and launches allowed via banners. Counts describe requests, so one tap can count more than once.
 
-### ColorOS system shortcuts
-
-LinkGuard skips the rules of the app underneath when it recognizes an app icon launch from Smart Sidebar (the panel with File Dock) or Game Assistant. Both authorization modes support this. The notification banner setting has no effect on these shortcuts. Tap **Refresh** to see how many launches were allowed via system tools.
-
-Only a recognized, expanded system panel can allow a launcher shortcut. Each opening allows one request at most, including up to 350 ms after closing. The edge handle alone does not qualify. Links from the underlying app still follow your rules. If launch attribution is missing, a concurrent request that looks like a launcher shortcut could use the allowance. Unrecognized panels and delayed starts follow ordinary rules.
-
-On a OnePlus Pad running ColorOS 17, version 1.0.8 in standard mode with Shizuku 13.5.4 allowed Smart Sidebar to open Chrome and Game Assistant to open Bilibili. Both destinations were already running in the background. If you see **Notification and system tool detection unavailable**, ordinary rules may apply to both notification taps and system shortcuts.
-
 ### Select and edit apps
 
 1. Tap **Add rule**, select one or more foreground apps, tap **Next**, and select the apps they can open. Search by app name or package name. Searches ignore case and accept multiple words separated by spaces. Changing the query keeps your selections.
@@ -105,12 +99,39 @@ WeChat mini programs, logins and payments may require the original caller or add
 
 Before revoking access or uninstalling, tap **Pause interception** and wait for **Paused**. To revoke superuser access, use your root manager.
 
+## ColorOS optimizations
+
+Copy a link in WeChat, then tap **Open** on the ColorOS card to launch Chrome. LinkGuard checks for this system action even while WeChat remains in front. Tapping a link inside WeChat still follows your WeChat rules.
+
+| Where you tap | What happens when LinkGuard recognizes the action |
+| --- | --- |
+| **Open** on the copied link card | Starting with 1.1.1, each card can allow one matching link launch for up to 10 seconds. LinkGuard does not read the clipboard. |
+| Smart Sidebar, the panel that contains File Dock | Expand the sidebar and tap an app icon to open it directly. The edge handle alone grants no allowance. |
+| Game Assistant | Expand the panel in a game and tap an app icon to skip the game’s launch rules. The floating handle alone grants no allowance. |
+| Notification shade and full-screen banners | For example, tap a WeChat banner during full-screen playback in Bilibili to open WeChat. **Settings → Allow system notification banners** controls banners only. The notification shade and the three system tools above work independently of this switch. |
+
+Both standard and enhanced modes support these checks. Tap **Refresh** to see separate counts for system tools, the notification shade and banners.
+
+Smart Sidebar and Game Assistant each allow at most one icon launch per opening, including up to 350 ms after the panel closes. Without launch attribution, the copied link card must still be visible and there must be no pending prompt, one-time approval or recent refusal for that destination. A concurrent matching request could use the allowance. Ordinary rules apply if LinkGuard misses the system action, the launch arrives too late, or the app reports **Notification and system tool detection unavailable**.
+
+### Tested on ColorOS 17
+
+- On a OnePlus 15 running 1.1.1 in enhanced mode with Root, tapping **Open** on the system card after copying a link in WeChat opened Chrome without a second prompt.
+- On a OnePlus Pad running 1.0.8 with Shizuku 13.5.4, Smart Sidebar opened Chrome and Game Assistant opened Bilibili. Both destinations were already running in the background.
+- Across five cold starts per device with 1.1.1, the median time to the first frame was 122 ms on the OnePlus 15 (Root) and 181 ms on the OnePlus Pad (Shizuku 13.6.0). This measures the home screen and excludes the time to enable interception.
+
+## Support for other Android systems
+
+If your version of Android has similar system prompts, sidebars or gaming tools, you can [submit a pull request](https://github.com/zgat/LinkGuard/compare) or **provide a test device** to help add support. For a compatibility report, [open an issue](https://github.com/zgat/LinkGuard/issues/new) with the device model, OS version, LinkGuard version, authorization mode, what you tapped, what you expected to open and what actually happened.
+
+If you can provide a device, just mention its availability in the issue. Keep debugging addresses, pairing codes, account details and sign-in links private.
+
 ## Compatibility and privacy
 
 - On a OnePlus Pad running ColorOS 17, Shizuku 13.5.4 sometimes exited when a new process started. Interception stops if the authorization service exits. For this issue, use [Shizuku 13.6.0](https://github.com/RikkaApps/Shizuku/releases/tag/v13.6.0) or [Shevery](https://github.com/HmnDev-Tech/shevery/releases). Restart the service, return to LinkGuard and tap **Refresh** to check for **Active**.
 - The rules UI and interception service in 1.0.2 were tested on the primary profile of a OnePlus 15 running ColorOS 17 and Shevery 15.0.r1152. Meeting the Android version requirement alone does not guarantee compatibility.
 - The [Android launch callback](https://android.googlesource.com/platform/frameworks/base/+/793b7f8/core/java/android/app/IActivityController.aidl) provides the destination package and a limited request. LinkGuard infers the source from the foreground app. Split screen, background launches and fast switches can cause mistakes. Navigation within a page, standard file sharing, calls and texts are outside these checks. A mini program or SDK that opens content without an observable activity launch may bypass interception.
-- The service checks window ownership, type and input flags on the main display. For compact banners, it also checks the position and size of the interactive region and requires the Binder work source UID to match System UI. For ColorOS panels, it verifies that the system app has a unique UID and checks the size of the interactive region. These signals cannot prove that a tap occurred. LinkGuard reads no notification text or touch events and requires no notification access.
+- The service checks window ownership, type and input flags on the main display. For compact banners, it also checks the position and size of the interactive region and requires the Binder work source UID to match System UI. For ColorOS panels, it verifies that the system app has a unique UID and checks the size of the interactive region. For copied links, it also checks the System UI card tag and the identity of the system link service. These signals cannot prove that a tap occurred. LinkGuard reads no clipboard contents, notification text or touch events and requires no notification access.
 - Android has one system-wide launch controller. LinkGuard checks availability before starting and releases the controller only if it still owns it. Avoid running other launch monitors at the same time.
 - Rules live in private app storage. Interception and allowlist checks run locally. The service temporarily holds links and launch parameters in memory for one-time allowances. It keeps no browsing history. Counters cover only the current service session.
 - LinkGuard declares Shizuku, Shevery and internet permissions. Root is requested separately through `su` only when you explicitly enable the root service. Only a manual update check sends an anonymous HTTPS request to `api.github.com/repos/zgat/LinkGuard/releases/latest`. GitHub sees your IP address and the fixed `LinkGuard-Android` user agent. The request omits device IDs, installed version, app list, rules, links, and counters. Android handles opening the release page when you choose to view it.

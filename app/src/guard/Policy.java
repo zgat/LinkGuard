@@ -230,7 +230,7 @@ public final class Policy {
         // recent refusal or one-time grant. Exempt launches also spend a pass.
         boolean followUp = pending!=null || grant!=null || recent!=null
                 || (r.to!=null && r.to.equals(refusedTarget));
-        ShadeState.Surface source = shade.consume(now,workUid,allowBanners,followUp,r.launcherShortcut());
+        ShadeState.Surface source = shade.consume(now,workUid,allowBanners,followUp,r);
         if (excluded(r.from) || excluded(r.to) || !r.from.equals(top)
                 || r.from.equals(r.to)) return PASS;
         boolean retry = r.to.equals(refusedTarget);

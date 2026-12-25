@@ -46,6 +46,7 @@ final class ShadeState {
     }
     private boolean interactive, visible, armed, available;
     private final ToolPanel tools = new ToolPanel();
+    private final ToolPanel linkCard = new ToolPanel();
     private Surface last=Surface.NONE;
     private int ownerUid;
     private long shownAt, deadline;
@@ -57,9 +58,13 @@ final class ShadeState {
     void update(Surface surface,int uid,long now) {
         update(surface,uid,ToolPanel.NONE,now);
     }
-    synchronized void update(Surface surface,int uid,int toolUid,long now) {
+    void update(Surface surface,int uid,int toolUid,long now) {
+        update(surface,uid,toolUid,ToolPanel.NONE,now);
+    }
+    synchronized void update(Surface surface,int uid,int toolUid,int linkUid,long now) {
         available = true;
         tools.update(toolUid,interactive,now);
+        linkCard.update(linkUid,interactive,now);
         ownerUid = uid;
         if (surface==Surface.NONE) {
             if (visible) deadline = now + COLLAPSE_MS;
@@ -79,10 +84,12 @@ final class ShadeState {
     synchronized void cancel() {
         armed = false;
         tools.cancel();
+        linkCard.cancel();
     }
-    synchronized Surface consume(long now,int workUid,boolean allowBanners,boolean followUp,boolean shortcut) {
-        if (tools.consume(now,workUid,shortcut,followUp)) {
-            armed=false;
+    synchronized Surface consume(long now,int workUid,boolean allowBanners,boolean followUp,Policy.Request r) {
+        if (tools.consume(now,workUid,r.launcherShortcut(),followUp)
+                || linkCard.consumeLink(now,workUid,r,followUp)) {
+            cancel();
             return Surface.TOOL;
         }
         if (!armed || now<shownAt || (!visible && now>=deadline)) return Surface.NONE;
@@ -100,6 +107,7 @@ final class ShadeState {
     synchronized void reset() {
         armed = visible = available = false;
         tools.reset();
+        linkCard.reset();
         last = Surface.NONE;
         deadline = shownAt = 0;
     }
