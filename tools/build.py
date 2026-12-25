@@ -108,11 +108,12 @@ def tests(t):
         ROOT/"app/src/guard/ToolPanel.java",
         ROOT/"app/src/local/linkguard/app/AppChoices.java", ROOT/"tests/PolicyTest.java",
         ROOT/"tests/RedirectTest.java", ROOT/"tests/ReplayTest.java", ROOT/"tests/RetryScopeTest.java",
-        ROOT/"tests/AppChoicesTest.java", ROOT/"tests/GroupTest.java")
+        ROOT/"tests/ReturnTest.java", ROOT/"tests/AppChoicesTest.java", ROOT/"tests/GroupTest.java")
     run(JAVA/"bin/java","-cp",dest,"guard.PolicyTest")
     run(JAVA/"bin/java","-cp",dest,"guard.RedirectTest")
     run(JAVA/"bin/java","-cp",dest,"guard.ReplayTest")
     run(JAVA/"bin/java","-cp",dest,"guard.RetryScopeTest")
+    run(JAVA/"bin/java","-cp",dest,"guard.ReturnTest")
     run(JAVA/"bin/java","-cp",dest,"local.linkguard.app.AppChoicesTest")
     run(JAVA/"bin/java","-cp",dest,"guard.GroupTest")
 

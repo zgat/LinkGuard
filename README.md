@@ -1,6 +1,6 @@
 # LinkGuard
 
-[Download stable](https://github.com/zgat/LinkGuard/releases/latest) · [1.0.9 release notes](https://github.com/zgat/LinkGuard/releases/tag/v1.0.9) · [All releases](https://github.com/zgat/LinkGuard/releases) · [Report an issue](https://github.com/zgat/LinkGuard/issues) · [简体中文](README.zh-CN.md)
+[Download stable](https://github.com/zgat/LinkGuard/releases/latest) · [1.1.0 release notes](https://github.com/zgat/LinkGuard/releases/tag/v1.1.0) · [All releases](https://github.com/zgat/LinkGuard/releases) · [Report an issue](https://github.com/zgat/LinkGuard/issues) · [简体中文](README.zh-CN.md)
 
 LinkGuard lets you decide when one Android app can open another through a link or a direct launch. Ask every time, block by default, or set rules for specific apps. Rules, allowlists, and prompts stay on your device.
 
@@ -12,7 +12,7 @@ LinkGuard requires Android 13 or later on the primary profile. Standard mode use
 
 LinkGuard follows the Android language list by default. It supports English and Simplified Chinese and falls back to English. Choose **Settings → Language** to override the system or select **Follow system** to switch back.
 
-1. Download [LinkGuard-1.0.9.apk](https://github.com/zgat/LinkGuard/releases/download/v1.0.9/LinkGuard-1.0.9.apk) and verify it against `SHA256SUMS` on the [release page](https://github.com/zgat/LinkGuard/releases/tag/v1.0.9). Install the APK.
+1. Download [LinkGuard-1.1.0.apk](https://github.com/zgat/LinkGuard/releases/download/v1.1.0/LinkGuard-1.1.0.apk) and verify it against `SHA256SUMS` on the [release page](https://github.com/zgat/LinkGuard/releases/tag/v1.1.0). Install the APK.
 2. For **standard mode**, leave **Enhanced mode (Root)** off. Start one ADB manager supporting Shizuku API 13 or later. Tap **Authorize Shizuku / Shevery** and then **Enable interception**. Use the ADB startup option even on a rooted device.
 3. For **enhanced mode**, turn on **Enhanced mode (Root)** and tap **Authorize Root and enable**. Grant LinkGuard superuser access in [KernelSU](https://kernelsu.org/guide/app-profile.html) or your root manager. This grants broad privileges. No ADB connection is required. Switching modes pauses interception and keeps your rules. The switch alone never requests root.
 4. Check for **Active**. With **Ask every time** selected, tap **Test Chrome blank page**. **Keep blocking** leaves you in LinkGuard. **Allow once** should open the blank page immediately if Chrome provides a matching entry.
@@ -21,9 +21,7 @@ After rebooting, restart the ADB service in standard mode or enable interception
 
 ### Check for updates
 
-**Already using 1.0.9?** If you installed the original APK (version code 10), manually download the revised APK (version code 11) and install it over the existing app to keep your rules. Both builds use the same version name, so the in-app check will not offer this update. The revised prompt explains how to retry and no longer shows a separate message if the link fails to open.
-
-You can install 1.0.9 over official versions 1.0.1 through 1.0.8 without removing your rules. Compared with 1.0.5, the new version declares the Shizuku permission for standard mode. Root access remains optional.
+Install 1.1.0 (version code 12) over official versions 1.0.1 through 1.0.9 to keep your rules. This includes both 1.0.9 builds (version codes 10 and 11). Permissions are unchanged from 1.0.9. If you are upgrading from 1.0.5, standard mode now declares the Shizuku permission. Root access remains optional.
 
 Under **About and updates**, tap **Check for updates**. LinkGuard queries the [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) for the latest stable release, compares the three version components numerically, and checks for a matching APK. Tap **View new version** to open the release page. You control the download and installation.
 
@@ -90,9 +88,13 @@ Android requires an immediate decision. LinkGuard blocks the initial request and
 
 **Allow once** tries to open a supported public link immediately. After approval, the regular app checks that the original destination and component still handle the link, then sends a new `VIEW` request there. It does not forward private extras, URI permissions or incoming flags. The privileged service never opens an external link.
 
-A browser may need to pass the approved link to its own tab. Version 1.0.9 allows this internal handoff once without prompting again.
+A browser may need to pass the approved link to its own tab. Since 1.0.9, LinkGuard allows this internal handoff once without prompting again.
 
-**Settings → Allow a retry within 10 seconds** is on by default in both modes. The prompt explains how to retry. If nothing opens after you tap **Allow once**, repeat the action in the original app within 10 seconds. This window starts when you tap **Allow once** and applies only to the same destination app and entry point. A direct launch, an automatic retry and a manual retry all share one approval. Switching foreground apps or locking the screen cancels it. With retries off, LinkGuard only tries to open the link directly. Launches it cannot recreate stay blocked.
+**In 1.1.0, Allow once includes one return.** Once LinkGuard lets the launch through, the destination app has 120 seconds to open the original app once without another prompt. For example, an authorization app can send a sign-in result back to the app where you started. LinkGuard lets Android deliver the original return request. This works for both direct launches and retries.
+
+This applies to ordinary links too. LinkGuard checks the two apps and the direction of the launch. It cannot verify that a request is a sign-in result. If Android reports a different app as the source, the usual rules apply. A matching **Block** rule still takes priority. Returning, locking the screen, switching to a third app or receiving a new prompt ends the allowance. Returning does not grant another trip.
+
+**Settings → Allow a retry within 10 seconds** is on by default in both modes. If nothing opens after you tap **Allow once**, repeat the action in the original app within 10 seconds. This window starts when you tap **Allow once** and applies only to the same destination app and entry point. A direct launch, an automatic retry and a manual retry all share one outbound approval. Switching foreground apps or locking the screen cancels an unused retry. With retries off, LinkGuard only tries to open the link directly. Launches it cannot recreate stay blocked.
 
 Choose a scope under **Retry matching**.
 

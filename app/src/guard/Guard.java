@@ -38,6 +38,10 @@ public final class Guard extends IGuard.Stub {
     private final Context client;
     private final int appUid;
     private volatile Policy policy;
+    private final Runnable expireReturn = () -> {
+        Policy p=policy;
+        if (p!=null) p.expire(now());
+    };
     private Platform os;
     private IBinder manager;
     private boolean observing, registered;
@@ -176,6 +180,7 @@ public final class Guard extends IGuard.Stub {
     }
     private void stop(String why) {
         policy=null;
+        handler.removeCallbacks(expireReturn);
         current=null;
         problem=why;
         if (owner!=null) {
@@ -219,6 +224,8 @@ public final class Guard extends IGuard.Stub {
                     if (choice==Policy.GRANTED) {
                         approvals.incrementAndGet();
                         handler.postDelayed(() -> p.expire(now()),Policy.DUPLICATE_MS+30);
+                        handler.removeCallbacks(expireReturn);
+                        handler.postDelayed(expireReturn,Policy.RETURN_MS+30);
                     }
                     else if (choice==Policy.FROM_SHADE) shadePasses.incrementAndGet();
                     else if (choice==Policy.FROM_BANNER) bannerPasses.incrementAndGet();
@@ -283,6 +290,12 @@ public final class Guard extends IGuard.Stub {
         if (policy!=p) return;
         refresh();
         if (!p.waiting(id,now())) return;
+        // Resolve the destination outside the activity-manager callback. A missing
+        // UID cannot authorize a return with an attributed application UID.
+        try {
+            int uid=os.context.getPackageManager().getApplicationInfo(dest,0).uid;
+            p.noteTargetUid(id,uid);
+        } catch (Exception unavailable) { /* Foreground-only matching without attribution. */ }
         boolean offerReplay=p.canReplay(id,now());
         AtomicBoolean seen=new AtomicBoolean();
         Binder reply=new Binder() {

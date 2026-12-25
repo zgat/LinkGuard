@@ -23,7 +23,7 @@
     <string name="add_rule">"＋ 添加规则"</string>
     <string name="rule_priority">"先匹配具体来源，再匹配具体目标。指定规则优先于白名单和全局默认，也检查直接启动应用组件的请求，可能影响登录或支付。"</string>
     <string name="how_to">"如何放行"</string>
-    <string name="retry_hint">"点「允许一次」后，管家会尝试直接打开原链接。可在「设置」中调整重试方式。"</string>
+    <string name="retry_hint">"点「允许一次」后，管家会尝试直接打开原链接。跳转后，目标应用可在 120 秒内返回原应用一次。锁屏或切到第三个应用会取消返回许可。「直接拦截」规则仍然生效。"</string>
     <string name="limits">"管家根据前台应用判断来源。识别到通知点击，或从 ColorOS 智能侧边栏、游戏助手点击应用图标时，可跳过前台应用的规则。分屏、后台请求和快速切换应用时可能误判或漏过。"</string>
     <string name="privacy">"规则仅保存在本机，管家不记录网址。重启后请重新开启服务，确认显示「正在拦截」。卸载前请先暂停。"</string>
     <string name="test_chrome">"测试 Chrome 空白页"</string>
@@ -105,6 +105,7 @@
     <string name="open_hint_once">"允许后，管家会尝试直接打开原链接。若没有跳转，请在 10 秒内再次点击跳转即可。"</string>
     <string name="open_hint_no_retry">"允许后，管家会尝试直接打开原链接。重试已关闭。"</string>
     <string name="allow_hint_once">"点「允许一次」后，请在 10 秒内回到原应用再点一次。应用自动重试也会用掉这次许可。"</string>
+    <string name="return_hint">"跳转后 120 秒内可返回原应用一次。"</string>
     <string name="retry_disabled_hint">"管家无法还原目标页面。若要允许这类跳转，请在管家「设置」中开启「允许在 10 秒内重试」，再回原应用点击。"</string>
     <string name="prompt_timeout_hint">"倒计时结束后，弹窗自动关闭并保持拦截。"</string>
     <string name="keep_blocking">"保持拦截（%1$d 秒）"</string>
@@ -159,7 +160,7 @@
     <string name="same_domain">"同域名"</string>
     <string name="same_domain_hint">"适合跳转登录、一次性二维码等场景。网页的协议、完整域名和端口相同时，路径和参数可以变化。换成其他子域名会再次询问。非网页链接仍需完全相同。"</string>
     <string name="retry_setting">"允许在 10 秒内重试"</string>
-    <string name="retry_setting_hint">"点「允许一次」后，管家先尝试直接打开。若许可尚未使用，同一来源应用可在 10 秒内向同一目标重试一次。自动重试也会用掉许可。关闭后只尝试直接打开。"</string>
+    <string name="retry_setting_hint">"点「允许一次」后，管家先尝试直接打开。若许可尚未使用，原应用可在 10 秒内向同一目标重试一次。自动重试也会用掉许可。关闭后只尝试直接打开，不影响跳转后的返回许可。"</string>
     <string name="banner_setting">"放行系统通知横幅"</string>
     <string name="banner_setting_hint">"开启后，识别到的系统通知横幅点击会跳过前台应用的规则，全屏看视频时也适用。关闭后按普通规则处理，下拉通知栏不受影响。部分系统可能漏识别横幅，或误放行后台跳转。"</string>
     <string name="language">"语言"</string>

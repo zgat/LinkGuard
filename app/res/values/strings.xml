@@ -23,7 +23,7 @@
     <string name="add_rule">"＋ Add rule"</string>
     <string name="rule_priority">"Specific sources take priority, then specific destinations. App rules override allowlists and the global default. They also cover direct component launches, which may include sign-in or payment."</string>
     <string name="how_to">"How to allow a launch"</string>
-    <string name="retry_hint">"Allow once tries to open the original link immediately. You can adjust retries in Settings."</string>
+    <string name="retry_hint">"Allow once tries to open the original link immediately. The destination can return to the original app once within 120 seconds. Locking the screen or switching to a third app cancels the return. Block rules still apply."</string>
     <string name="limits">"LinkGuard infers the source from the foreground app. Recognized notification taps and app icons in ColorOS Smart Sidebar and Game Assistant can skip its rules. Split screen, background requests and quick app switches can cause mistakes."</string>
     <string name="privacy">"Rules stay on this device. LinkGuard does not log URLs. After rebooting, start the service and check for Active status. Pause interception before uninstalling."</string>
     <string name="test_chrome">"Test Chrome blank page"</string>
@@ -105,6 +105,7 @@
     <string name="open_hint_no_retry">"LinkGuard will try to open the original link immediately. Retries are off."</string>
     <string name="no_replay_title">"Blocked a request to open %1$s"</string>
     <string name="allow_hint_once">"After tapping Allow once, repeat the action in the original app within 10 seconds. An automatic retry also uses the allowance."</string>
+    <string name="return_hint">"The app can return to the original app once within 120 seconds of launch."</string>
     <string name="retry_disabled_hint">"LinkGuard cannot recreate this page. To allow this type of launch, turn on Allow a retry within 10 seconds in LinkGuard settings and try again in the original app."</string>
     <string name="prompt_timeout_hint">"When the countdown ends, the prompt closes and the launch stays blocked."</string>
     <string name="keep_blocking">"Keep blocking (%1$ds)"</string>
@@ -159,7 +160,7 @@
     <string name="same_domain">"Same domain"</string>
     <string name="same_domain_hint">"Useful for sign-in redirects and single-use QR codes. Web links may change path or parameters if the scheme, exact host and port match. A different subdomain prompts again. Other links must match exactly."</string>
     <string name="retry_setting">"Allow a retry within 10 seconds"</string>
-    <string name="retry_setting_hint">"After you tap Allow once, LinkGuard tries to open the link directly. If the approval is unused, the same app can retry once to the same destination within 10 seconds. Automatic retries count. Turn this off to allow only direct opening."</string>
+    <string name="retry_setting_hint">"After you tap Allow once, LinkGuard tries to open the link directly. If the approval is unused, the original app can retry once to the same destination within 10 seconds. Automatic retries count. Turning this off disables retries. The return allowance still applies after a launch."</string>
     <string name="banner_setting">"Allow system notification banners"</string>
     <string name="banner_setting_hint">"Tapping a recognized banner skips the foreground app’s rules, even during full-screen video. Turn this off to apply normal rules to banners. The pull-down shade is unaffected. Some systems may miss banners or let a background launch through."</string>
     <string name="language">"Language"</string>

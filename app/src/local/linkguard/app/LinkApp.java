@@ -58,7 +58,7 @@ public final class LinkApp extends Application {
             if (rootMode) state="OFF";
         } catch(IllegalArgumentException broken) { rules=new Rules(); desired=false; }
         args=new SheveryPrivilege.UserServiceArgs(new ComponentName(this,"guard.Guard"))
-                .daemon(true).debuggable(false).version(10).processNameSuffix("linkguard").tag("linkguard");
+                .daemon(true).debuggable(false).version(11).processNameSuffix("linkguard").tag("linkguard");
         // Both providers feed the same Shizuku v13 UserService protocol in the pinned API.
         SheveryPrivilege.addBinderDeadListener(() -> { if (!rootMode) disconnected("WAIT"); });
         SheveryPrivilege.addBinderReceivedListenerSticky(() -> { if (!rootMode) connect(false); });

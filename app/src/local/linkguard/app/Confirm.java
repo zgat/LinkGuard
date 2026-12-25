@@ -73,6 +73,7 @@ public final class Confirm extends Activity {
                 ? (retryEnabled ? R.string.open_hint_once : R.string.open_hint_no_retry)
                 : (retryEnabled ? R.string.allow_hint_once : R.string.retry_disabled_hint);
         text(panel,getString(hint),14,sub,12);
+        if (canAllow) text(panel,getString(R.string.return_hint),14,sub,6);
         text(panel,getString(R.string.prompt_timeout_hint),14,sub,6);
         LinearLayout row = new LinearLayout(this);
         LinearLayout.LayoutParams fill = new LinearLayout.LayoutParams(-1,-2);
