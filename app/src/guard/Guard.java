@@ -32,7 +32,7 @@ public final class Guard extends IGuard.Stub {
     private final AtomicBoolean scheduled = new AtomicBoolean();
     private final AtomicInteger blocked = new AtomicInteger(), approvals = new AtomicInteger();
     private final AtomicInteger directBlocks = new AtomicInteger(), shadePasses = new AtomicInteger();
-    private final AtomicInteger bannerPasses = new AtomicInteger();
+    private final AtomicInteger bannerPasses = new AtomicInteger(), toolPasses = new AtomicInteger();
     private final ShadeState shade = new ShadeState();
     private AutoCloseable shadeObserver;
     private final Context client;
@@ -146,7 +146,7 @@ public final class Guard extends IGuard.Stub {
     }
     private String counts() {
         return "ON "+blocked.get()+" "+approvals.get()+" "+directBlocks.get()+" "
-                +(shade.available()?shadePasses.get()+" "+bannerPasses.get():"-");
+                +(shade.available()?shadePasses.get()+" "+bannerPasses.get()+" "+toolPasses.get():"-");
     }
     @Override public String status() {
         return call(() -> {
@@ -220,6 +220,7 @@ public final class Guard extends IGuard.Stub {
                     }
                     else if (choice==Policy.FROM_SHADE) shadePasses.incrementAndGet();
                     else if (choice==Policy.FROM_BANNER) bannerPasses.incrementAndGet();
+                    else if (choice==Policy.FROM_TOOL) toolPasses.incrementAndGet();
                     else if (choice!=Policy.PASS) {
                         blocked.incrementAndGet();
                         if (i.getData()==null) directBlocks.incrementAndGet();

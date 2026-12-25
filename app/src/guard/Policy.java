@@ -9,7 +9,7 @@ import java.util.Set;
 
 /** Pure launch policy. Called on Binder threads. No I/O, IPC or UI here. */
 public final class Policy {
-    static final int PASS = 0, DENY = -1, GRANTED = -2, FROM_SHADE = -3, FROM_BANNER = -4;
+    static final int PASS = 0, DENY = -1, GRANTED = -2, FROM_SHADE = -3, FROM_BANNER = -4, FROM_TOOL = -5;
     static final long QUESTION_MS = 20000L, GRANT_MS = 15000L, FALLBACK_MS = 3000L;
     static final String STOCK = "com.heytap.browser", EDGE = "com.microsoft.emmx",
             CHROME = "com.android.chrome";
@@ -83,6 +83,13 @@ public final class Policy {
             // setClassName() and setComponent() often have no action at all.
             return action.isEmpty() || action.equals("android.intent.action.MAIN")
                     || action.equals("android.intent.action.VIEW");
+        }
+        boolean launcherShortcut() {
+            return action.equals("android.intent.action.MAIN") && categories.size()==1
+                    && categories.contains("android.intent.category.LAUNCHER")
+                    && uri.isEmpty() && type.isEmpty() && identifier.isEmpty()
+                    && to!=null && !to.isEmpty() && (targetPackage.isEmpty() || targetPackage.equals(to))
+                    && component.startsWith(to+"/") && component.length()>to.length()+1;
         }
     }
 
@@ -163,23 +170,24 @@ public final class Policy {
         if (r.identifier.startsWith(Replay.PREFIX)) {
             return replay!=null && replay.matches(r) ? consumeGrant(now) : DENY;
         }
-        // An unattributed banner must not override a pending decision, a recent
-        // refusal or a one-time grant. Even an exempt notification spends its pass.
+        // An unattributed banner or tool must not override a pending decision,
+        // recent refusal or one-time grant. Exempt launches also spend a pass.
         boolean followUp = pending!=null || grant!=null || recent!=null
                 || (r.to!=null && r.to.equals(refusedTarget));
-        ShadeState.Surface notification = shade.consume(now,workUid,allowBanners,followUp);
+        ShadeState.Surface source = shade.consume(now,workUid,allowBanners,followUp,r.launcherShortcut());
         if (excluded(r.from) || excluded(r.to) || !r.from.equals(top)
                 || r.from.equals(r.to)) return PASS;
         boolean retry = r.to.equals(refusedTarget);
         boolean direct = r.isDirect(retry || (pending!=null && r.to.equals(pending.to)));
         if (!direct && !r.isLink()) return PASS;
-        // A notification is a user launch. It must not inherit either a rule or a
-        // one-time grant from the application visible behind the shade.
-        if (notification!=ShadeState.Surface.NONE) {
+        // A system panel launch must not inherit the rules or a one-time
+        // grant from the application that remains visible underneath.
+        if (source!=ShadeState.Surface.NONE) {
             // A prompt for the app underneath may still be queued on the handler.
             pending = grant = replay = null;
             expires = 0;
-            return notification==ShadeState.Surface.PANEL ? FROM_SHADE : FROM_BANNER;
+            if (source==ShadeState.Surface.TOOL) return FROM_TOOL;
+            return source==ShadeState.Surface.PANEL ? FROM_SHADE : FROM_BANNER;
         }
         boolean onlyAppRule = direct && !r.opensApp() && pending==null && !retry
                 && (grant==null || !r.to.equals(grant.to));

@@ -1,10 +1,10 @@
 # 跳转管家 LinkGuard
 
-[下载正式版](https://github.com/zgat/LinkGuard/releases/latest) · [试用 1.0.7](https://github.com/zgat/LinkGuard/releases/tag/v1.0.7) · [查看发布记录](https://github.com/zgat/LinkGuard/releases) · [反馈问题](https://github.com/zgat/LinkGuard/issues) · [English](README.md)
+[下载正式版](https://github.com/zgat/LinkGuard/releases/latest) · [试用 1.0.8](https://github.com/zgat/LinkGuard/releases/tag/v1.0.8) · [查看发布记录](https://github.com/zgat/LinkGuard/releases) · [反馈问题](https://github.com/zgat/LinkGuard/issues) · [English](README.md)
 
 跳转管家让你决定一个应用能否通过链接或直接启动的方式打开另一个应用。可以全局询问、直接拦截，也可以按来源和目标单独设置。规则、白名单和确认窗口都由本机应用管理。
 
-需要 Android 13 及以上版本的主用户环境。1.0.7 预发布版支持两种模式。普通模式使用 [Shizuku](https://shizuku.rikka.app/guide/setup/) 或 [Shevery](https://github.com/HmnDev-Tech/Shevery) 的 ADB 服务，增强模式单独申请 Root 授权。两种模式都使用 Android 非公开接口，兼容性取决于设备。无需安装额外模块、更换默认浏览器或开启无障碍服务。
+需要 Android 13 及以上版本的主用户环境。1.0.8 预发布版支持两种模式。普通模式使用 [Shizuku](https://shizuku.rikka.app/guide/setup/) 或 [Shevery](https://github.com/HmnDev-Tech/Shevery) 的 ADB 服务，增强模式单独申请 Root 授权。两种模式都使用 Android 非公开接口，兼容性取决于设备。无需安装额外模块、更换默认浏览器或开启无障碍服务。
 
 ## 安装、启用与更新
 
@@ -12,7 +12,7 @@
 
 跳转管家默认跟随 Android 系统语言列表，支持简体中文和英文。没有匹配语言时显示英文。在「设置 → 语言」中可以单独选择应用语言，也可以选「跟随系统」恢复自动选择。
 
-1. 体验下列功能，请下载预发布版 [LinkGuard-1.0.7.apk](https://github.com/zgat/LinkGuard/releases/download/v1.0.7/LinkGuard-1.0.7.apk)。如需正式版，请前往 [GitHub Releases](https://github.com/zgat/LinkGuard/releases/latest)。可用同一发布页的 `SHA256SUMS` 校验安装包。
+1. 如需试用预发布版，请下载 [LinkGuard-1.0.8.apk](https://github.com/zgat/LinkGuard/releases/download/v1.0.8/LinkGuard-1.0.8.apk)。如需正式版，请前往 [GitHub Releases](https://github.com/zgat/LinkGuard/releases/latest)。可用同一发布页的 `SHA256SUMS` 校验安装包。
 2. 使用**普通模式**时，保持「Root 增强模式」关闭。启动一个支持 Shizuku API 13 及以上版本的管理器，点「授权 Shizuku / Shevery」，再点「开启拦截」。即使手机已有 Root，普通模式也请选择管理器的 ADB 启动方式。
 3. 如果希望脱离 ADB 运行，可改用**增强模式**。打开「Root 增强模式」，点「授权 Root 并开启」，在 [KernelSU](https://kernelsu.org/guide/app-profile.html) 等管理器中允许跳转管家使用超级用户权限。Root 授权范围较广，请按需开启。切换模式会先暂停拦截并保留规则。只切换开关不会申请 Root。
 4. 确认显示「正在拦截」。在「每次询问」模式下，点「测试 Chrome 空白页」。选「保持拦截」会停留在原应用。如果 Chrome 有匹配的公开入口，点「允许一次」即可直接打开空白页。
@@ -21,7 +21,7 @@
 
 ### 检查更新
 
-应用内检查更新只显示正式版。请手动下载 [1.0.7 预发布版](https://github.com/zgat/LinkGuard/releases/tag/v1.0.7)，体验直接打开链接、切换授权模式，以及重试和系统通知横幅两项新设置。
+应用内检查更新只显示正式版。请手动下载 [1.0.8 预发布版](https://github.com/zgat/LinkGuard/releases/tag/v1.0.8)，试用 ColorOS 系统工具放行。可直接覆盖安装官方 1.0.7 版并保留规则。
 
 打开「关于与更新」，点「检查更新」。应用从 [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) 查询最新正式版，按数字比较三段版本号，并检查发布中是否有对应的 APK。发现新版本后点「查看新版」，从发布页下载并确认安装。不会自动下载或安装。
 
@@ -35,7 +35,7 @@ SHA-256  94594395a5015197e901a862a8422bccace9f3cced2cdeac0213ef4c04938e2a
 
 ### 处理顺序
 
-桌面、系统例外、应用内操作和识别到的通知点击直接放行。其他受管跳转按下表从上往下匹配，命中后即停止。
+桌面、系统例外、应用内操作、识别到的通知点击和支持的系统工具快捷启动直接放行。其他受管跳转按下表从上往下匹配，命中后即停止。
 
 | 优先级 | 设置 | 效果 |
 | --- | --- | --- |
@@ -53,7 +53,15 @@ SHA-256  94594395a5015197e901a862a8422bccace9f3cced2cdeac0213ef4c04938e2a
 - 点一次链接可能触发多个请求。询问期间，受管的后续启动会被拦下，不叠加弹窗。点「保持拦截」、询问超时或命中「直接拦截」后，只要来源仍在前台，3 秒内向同一目标补发的无链接启动会被静默拦截。重新点击链接仍可触发询问。
 - 「设置 → 放行系统通知横幅」默认开启。例如，全屏看哔哩哔哩时点微信横幅，管家识别到横幅启动后会直接放行，哔哩哔哩自己的链接仍按规则处理。关闭后，横幅跳转也按普通规则处理。这个开关不影响下拉通知栏。
 - 在支持的系统上，通知栏每次展开、横幅每次出现，最多放行一个启动请求，收起后最多保留 350 毫秒。无法取得启动归属时，只对符合标准窗口特征的横幅短暂放行，最长 10 秒。后台跳转可能占用这次机会，厂商自定义横幅或延迟启动也可能识别不到。
-- 点「刷新」可分别查看「无链接拦截」「通知栏放行」和「横幅放行」次数。若显示「通知栏和横幅识别不可用」，通知点击仍可能命中普通规则。次数按请求统计，一次点击可能触发多次拦截。
+- 点「刷新」可分别查看「无链接拦截」「通知栏放行」和「横幅放行」次数。次数按请求统计，一次点击可能触发多次拦截。
+
+### ColorOS 系统工具
+
+在 **1.0.8 预发布版**中，从智能侧边栏（中转站所在的面板）或游戏助手点击应用图标，识别成功后会跳过下层应用的规则。普通和增强模式均支持，不受「放行系统通知横幅」开关影响。点「刷新」还可以查看「系统工具放行」次数。
+
+只有识别到系统面板展开，才会放行从图标启动应用的请求。每次展开最多放行一次，面板收起后最多保留 350 毫秒。仅显示侧边把手或悬浮球时不会触发放行，应用自己的链接仍按规则处理。系统未提供启动归属时，同时发出的同类图标启动请求可能占用这次机会。无法识别面板或启动延迟过长时，仍按普通规则处理。
+
+已在运行 ColorOS 17 的一加 Pad 上观察到两种面板和启动方式，尚未在平板上实测完整拦截流程。若显示「通知和系统工具识别不可用」，点击通知或系统工具里的图标仍可能命中普通规则。
 
 ### 批量选择和调整
 
@@ -86,7 +94,7 @@ SHA-256  94594395a5015197e901a862a8422bccace9f3cced2cdeac0213ef4c04938e2a
 
 - 1.0.2 的规则界面和拦截服务已在一加 15、ColorOS 17、Shevery 15.0.r1152 的主用户上测试。Android 版本满足安装条件并不保证设备兼容。
 - [Android 启动回调](https://android.googlesource.com/platform/frameworks/base/+/793b7f8/core/java/android/app/IActivityController.aidl)给出目标包名和精简的启动请求。来源由前台应用推断。分屏、后台唤起和快速切换时可能误判或漏过。网页内部跳转、标准文件分享和电话短信不在检查范围内。小程序或 SDK 如果没有触发可观察的界面启动，也可能绕过拦截。
-- 拦截服务通过主屏上系统界面窗口的所属 UID、类型和输入标志识别通知栏与横幅。识别独立的简洁横幅时，还会检查窗口可交互区域的位置和大小，并要求系统提供的 Binder 工作归属 UID 与系统界面吻合。这些信号无法证明实际点击。管家不读取通知正文或触摸事件，无需授予通知读取权限。
+- 拦截服务检查主屏上窗口的所属 UID、类型和输入标志。识别独立的简洁横幅时，还会检查可交互区域的位置和大小，并要求 Binder 工作归属 UID 与系统界面吻合。识别 ColorOS 面板时，会核对系统应用是否独占该 UID，并检查可交互区域大小。这些信号无法证明实际点击。管家不读取通知正文或触摸事件，无需授予通知读取权限。
 - 启动控制器是系统级单一接口。服务启动前检查是否被占用，停止时仅在控制器标识仍匹配时解除。请避免同时启用其他启动监视工具。
 - 拦截、搜索和白名单在本机处理。规则保存在应用私有目录。服务会在内存中暂存待匹配的链接和启动参数用于一次性放行，不保存浏览历史。页面计数只统计本次服务会话。
 - 应用声明 Shizuku、Shevery 和联网权限。只有主动开启 Root 服务时才通过 `su` 单独申请授权。只有点「检查更新」时，应用才向 `api.github.com/repos/zgat/LinkGuard/releases/latest` 发出匿名 HTTPS 请求。GitHub 能看到来源 IP 和固定的 `LinkGuard-Android` 用户代理。请求不附带设备标识、当前版本、应用列表、规则、跳转地址或统计数据。主动打开发布页时会交给系统选择的应用处理。

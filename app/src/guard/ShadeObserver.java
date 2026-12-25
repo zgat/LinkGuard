@@ -2,6 +2,7 @@
 package guard;
 
 import android.content.Context;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -15,6 +16,7 @@ import android.window.WindowInfosListener;
 final class ShadeObserver extends WindowInfosListener implements AutoCloseable {
     private final ShadeState state;
     private final ShadeState.Filter filter;
+    private final ToolPanel.Owners tools;
     private final Rect bounds = new Rect();
     private final RectF logical = new RectF();
     private boolean geometrySupported = true;
@@ -23,7 +25,8 @@ final class ShadeObserver extends WindowInfosListener implements AutoCloseable {
     static AutoCloseable listen(Context context,ShadeState state) throws Exception {
         if (context.checkSelfPermission("android.permission.ACCESS_SURFACE_FLINGER")
                 != PackageManager.PERMISSION_GRANTED) return null;
-        int uid = context.getPackageManager().getApplicationInfo("com.android.systemui",0).uid;
+        PackageManager pm = context.getPackageManager();
+        int uid = pm.getApplicationInfo("com.android.systemui",0).uid;
         int type = WindowManager.LayoutParams.class.getField("TYPE_NOTIFICATION_SHADE").getInt(null);
         int subPanel = -1;
         try { subPanel = WindowManager.LayoutParams.class.getField("TYPE_STATUS_BAR_SUB_PANEL").getInt(null); }
@@ -36,16 +39,37 @@ final class ShadeObserver extends WindowInfosListener implements AutoCloseable {
         catch (NoSuchFieldException olderPlatform) { /* Added in Android 14. */ }
         int nonFocus = flags.getField("NOT_FOCUSABLE").getInt(null);
         int banner = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
-        ShadeObserver watcher = new ShadeObserver(state,new ShadeState.Filter(uid,type,subPanel,excluded,nonFocus,banner));
+        int trusted=0;
+        try { trusted=flags.getField("TRUSTED_OVERLAY").getInt(null); }
+        catch (ReflectiveOperationException | SecurityException unsupported) { /* Keep notifications working. */ }
+        ToolPanel.Owners tools = new ToolPanel.Owners(toolUid(pm,ToolPanel.SIDEBAR),
+                toolUid(pm,ToolPanel.GAMES),trusted,excluded);
+        ShadeObserver watcher = new ShadeObserver(state,
+                new ShadeState.Filter(uid,type,subPanel,excluded,nonFocus,banner),tools);
         Pair<InputWindowHandle[],DisplayInfo[]> initial = watcher.register();
         // A callback can arrive before register() returns. Never overwrite it with
         // an older snapshot. Do not hold the callback lock during a Binder call.
         if (initial!=null) watcher.inspect(initial.first,initial.second,true);
         return watcher;
     }
-    private ShadeObserver(ShadeState state,ShadeState.Filter filter) {
+    // A package name, a shared system UID or an arbitrary overlay is insufficient.
+    // All package queries happen once at registration, outside launch callbacks.
+    private static int toolUid(PackageManager pm,String name) {
+        try {
+            ApplicationInfo info=pm.getApplicationInfo(name,0);
+            if (!info.enabled || (info.flags & (ApplicationInfo.FLAG_SYSTEM
+                    | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP))==0) return ToolPanel.NONE;
+            String[] packages=pm.getPackagesForUid(info.uid);
+            if (packages!=null && packages.length==1 && name.equals(packages[0])) return info.uid;
+        } catch (PackageManager.NameNotFoundException | RuntimeException unavailable) {
+            // Each optional tool may be absent or disabled independently.
+        }
+        return ToolPanel.NONE;
+    }
+    private ShadeObserver(ShadeState state,ShadeState.Filter filter,ToolPanel.Owners tools) {
         this.state = state;
         this.filter = filter;
+        this.tools = tools;
     }
     @Override public void onWindowInfosChanged(InputWindowHandle[] windows,DisplayInfo[] displays) {
         inspect(windows,displays,false);
@@ -59,20 +83,40 @@ final class ShadeObserver extends WindowInfosListener implements AutoCloseable {
                 return;
             }
             ShadeState.Surface best = ShadeState.Surface.NONE;
+            int toolUid=ToolPanel.NONE;
             for (InputWindowHandle w:windows) {
-                if (w==null || w.ownerUid!=filter.ownerUid) continue;
+                if (w==null) continue;
+                if (w.ownerUid!=filter.ownerUid) {
+                    if (tools.matches(w.displayId,w.ownerUid,w.layoutParamsType,w.inputConfig)
+                            && expandedTool(w,displays)) {
+                        if (toolUid==ToolPanel.NONE) toolUid=w.ownerUid;
+                        else if (toolUid!=w.ownerUid) toolUid=ToolPanel.AMBIGUOUS;
+                    }
+                    continue;
+                }
                 ShadeState.Surface hit = filter.match(w.displayId,w.ownerUid,w.layoutParamsType,
                         w.inputConfig,layout(w));
                 if (best==ShadeState.Surface.NONE && hit==ShadeState.Surface.NONE && compact(w,displays))
                     hit = ShadeState.Surface.AUXILIARY;
                 if (hit.ordinal()>best.ordinal()) best = hit;
-                if (best==ShadeState.Surface.PANEL) break;
             }
-            state.update(best,filter.ownerUid,SystemClock.elapsedRealtime());
+            state.update(best,filter.ownerUid,toolUid,SystemClock.elapsedRealtime());
         } catch (RuntimeException | LinkageError unsupported) {
             stopped = true;
             state.reset();
         }
+    }
+    private boolean expandedTool(InputWindowHandle w,DisplayInfo[] displays) {
+        if (displays==null) return false;
+        try {
+            if (w.touchableRegion==null || !w.touchableRegion.getBounds(bounds)) return false;
+            for (DisplayInfo display:displays) {
+                if (display==null || display.mDisplayId!=w.displayId || display.mLogicalSize==null) continue;
+                return ToolPanel.expanded(bounds.width(),bounds.height(),display.mLogicalSize.getWidth(),
+                        display.mLogicalSize.getHeight());
+            }
+        } catch (RuntimeException | LinkageError unsupported) { /* No panel exception. */ }
+        return false;
     }
     private boolean compact(InputWindowHandle w,DisplayInfo[] displays) {
         if (!geometrySupported || displays==null

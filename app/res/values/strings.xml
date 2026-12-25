@@ -24,7 +24,7 @@
     <string name="rule_priority">"Specific sources take priority, then specific destinations. App rules override allowlists and the global default. They also cover direct component launches, which may include sign-in or payment."</string>
     <string name="how_to">"How to allow a launch"</string>
     <string name="retry_hint">"Allow once tries to open the original link immediately. If that fails, the retry option in Settings applies."</string>
-    <string name="limits">"LinkGuard infers the source from the foreground app and recognizes the notification shade and banners from system windows. Split screen, background requests and quick app switches can cause mistakes."</string>
+    <string name="limits">"LinkGuard infers the source from the foreground app. Recognized notification taps and app icons in ColorOS Smart Sidebar and Game Assistant can skip its rules. Split screen, background requests and quick app switches can cause mistakes."</string>
     <string name="privacy">"Rules stay on this device. LinkGuard does not log URLs. After rebooting, start the service and check for Active status. Pause interception before uninstalling."</string>
     <string name="test_chrome">"Test Chrome blank page"</string>
     <string name="about">"About and updates"</string>
@@ -115,7 +115,8 @@
     <string name="direct_blocks">"%1$s blocked without a link"</string>
     <string name="shade_passes">"%1$s allowed via shade"</string>
     <string name="banner_passes">"%1$s allowed via banners"</string>
-    <string name="shade_unavailable">"Shade and banner detection unavailable"</string>
+    <string name="tool_passes">"%1$s allowed via system tools"</string>
+    <string name="shade_unavailable">"Notification and system tool detection unavailable"</string>
     <string name="authorize_hint">"Authorize LinkGuard in Shizuku or Shevery."</string>
     <string name="wait_hint">"Start Shizuku or Shevery in ADB mode, then tap Reconnect."</string>
     <string name="cap_hint">"Allow user services in your permission manager."</string>

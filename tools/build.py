@@ -105,6 +105,7 @@ def tests(t):
     dest.mkdir()
     run(JAVA/"bin/javac", "-encoding", "UTF-8", "-d",dest, ROOT/"app/src/guard/Rules.java",
         ROOT/"app/src/guard/Policy.java", ROOT/"app/src/guard/Replay.java", ROOT/"app/src/guard/ShadeState.java",
+        ROOT/"app/src/guard/ToolPanel.java",
         ROOT/"app/src/local/linkguard/app/AppChoices.java", ROOT/"tests/PolicyTest.java",
         ROOT/"tests/RedirectTest.java", ROOT/"tests/ReplayTest.java", ROOT/"tests/AppChoicesTest.java", ROOT/"tests/GroupTest.java")
     run(JAVA/"bin/java","-cp",dest,"guard.PolicyTest")

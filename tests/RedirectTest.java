@@ -17,6 +17,7 @@ public final class RedirectTest {
     private static final String LAUNCHER="android.intent.category.LAUNCHER";
     private static final int SYSTEM_UI=10777, APP_UID=10321, SHADE=2040, SUB_PANEL_TYPE=2017;
     private static final int NON_FOCUS=4, BANNER_FLAGS=8|32;
+    private static final int SIDEBAR=10801, GAMES=10802;
     private static int count;
 
     private static void check(boolean ok,String message) {
@@ -242,7 +243,7 @@ public final class RedirectTest {
         go.countDown();
         pool.shutdown();
         check(pool.awaitTermination(4,TimeUnit.SECONDS) && passed.get()==1 && denied.get()==79,
-                "notification must bypass one launch only");
+                "a system surface must bypass one launch only");
     }
     private static void banners() throws Exception {
         Policy.Request launch=direct(SOURCE,WX,null), link=link(SOURCE,WX);
@@ -332,6 +333,137 @@ public final class RedirectTest {
         state.update(BANNER,SYSTEM_UI,30000);
         race(p,launch,30001,SYSTEM_UI,Policy.FROM_BANNER);
     }
+    private static void toolWindows() {
+        // Synthetic UIDs and input bits. Types and touch regions come from a ColorOS 17 Pad.
+        int trusted=256, excluded=1|2|8|16;
+        ToolPanel.Owners owners=new ToolPanel.Owners(SIDEBAR,GAMES,trusted,excluded);
+        check(owners.matches(0,SIDEBAR,2314,trusted),"sidebar panel");
+        check(owners.matches(0,GAMES,2038,trusted|NON_FOCUS),"non-focusable game panel");
+        check(!owners.matches(0,GAMES,1,trusted),"games activity");
+        check(!owners.matches(0,GAMES,2314,trusted) && !owners.matches(0,SIDEBAR,2038,trusted),"swapped types");
+        for (int uid:new int[]{APP_UID,1000,110801,-1}) {
+            check(!owners.matches(0,uid,2314,trusted),"wrong owner");
+            check(!new ToolPanel.Owners(uid,GAMES,trusted,excluded).matches(1,uid,2314,trusted),"other display");
+            if (uid!=APP_UID) check(!new ToolPanel.Owners(uid,GAMES,trusted,excluded)
+                    .matches(0,uid,2314,trusted),"invalid or secondary UID");
+        }
+        check(!owners.matches(1,SIDEBAR,2314,trusted),"secondary display");
+        check(!owners.matches(0,GAMES,2038,NON_FOCUS),"untrusted");
+        check(!new ToolPanel.Owners(SIDEBAR,GAMES,0,excluded).matches(0,SIDEBAR,2314,trusted),"unknown flag");
+        for (int mask:new int[]{1,2,8,16})
+            check(!owners.matches(0,GAMES,2038,trusted|mask),"hidden, cloned or non-touchable");
+        check(ToolPanel.expanded(6360,9000,2120,3000),"expanded sidebar");
+        check(ToolPanel.expanded(2120,3000,3000,2120),"rotated game panel");
+        check(!ToolPanel.expanded(20,253,2120,3000),"sidebar handle");
+        check(!ToolPanel.expanded(1,1,2120,3000),"sidebar sentinel");
+        check(!ToolPanel.expanded(272,315,3000,2120),"touchable game handle");
+        check(!ToolPanel.expanded(272,315,720,1600),"handle on smaller screen");
+        check(!ToolPanel.expanded(2120,3000,0,2120),"missing display size");
+        check(!ToolPanel.expanded(2120,0,3000,2120),"empty region");
+    }
+    private static void toolLaunches() throws Exception {
+        String entry=WX+"/.Entry";
+        Set<String> launcher=Set.of(LAUNCHER);
+        Policy.Request sidebar=new Policy.Request(SOURCE,WX,MAIN,null,entry,null,launcher,WX,null);
+        Policy.Request game=direct(SOURCE,WX,MAIN);
+        check(sidebar.launcherShortcut() && game.launcherShortcut(),"with or without separate package");
+        for (Policy.Request other:List.of(link(SOURCE,WX),direct(SOURCE,WX,null),direct(SOURCE,WX,VIEW),
+                new Policy.Request(SOURCE,WX,MAIN,"example://open",entry,null,launcher),
+                new Policy.Request(SOURCE,WX,MAIN,null,entry,"image/png",launcher),
+                new Policy.Request(SOURCE,WX,MAIN,null,null,null,launcher,WX,null),
+                new Policy.Request(SOURCE,WX,MAIN,null,WX+"/",null,launcher),
+                new Policy.Request(SOURCE,WX,MAIN,null,SOURCE+"/.Other",null,launcher),
+                new Policy.Request(SOURCE,WX,MAIN,null,entry,null,null),
+                new Policy.Request(SOURCE,WX,MAIN,null,entry,null,Set.of(LAUNCHER,"extra")),
+                new Policy.Request(SOURCE,WX,MAIN,null,entry,null,launcher,SOURCE,null),
+                new Policy.Request(SOURCE,WX,MAIN,null,entry,null,launcher,WX,"tag")))
+            check(!other.launcherShortcut(),"non-launcher intent");
+
+        Rules block=new Rules();
+        block.put(SOURCE,Rules.ALL,Rules.BLOCK);
+        for (int owner:new int[]{SIDEBAR,GAMES}) {
+            Policy.Request icon=owner==SIDEBAR?sidebar:game;
+            ShadeState state=new ShadeState();
+            Policy p=new Policy(Set.of(),HOME,block,state,false,false);
+            p.foreground(SOURCE);
+            state.interactive(true);
+            state.update(NONE,SYSTEM_UI,owner,100);
+            check(p.start(icon,99,owner)==Policy.DENY,"event predates panel");
+            check(p.start(link(SOURCE,WX),110,owner)==Policy.DENY,"deep link while open");
+            check(p.start(direct(SOURCE,WX,VIEW),111,owner)==Policy.DENY,"bare direct while open");
+            check(p.start(icon,112,APP_UID)==Policy.DENY,"underlying app shortcut");
+            check(p.start(icon,113,owner==SIDEBAR?GAMES:SIDEBAR)==Policy.DENY,"other tool");
+            check(p.start(icon,114)==Policy.DENY,"unattributed fallback after refusal");
+            check(p.start(icon,115,owner)==Policy.FROM_TOOL,"tool independent of banner and retry settings");
+            state.update(NONE,SYSTEM_UI,owner,120);
+            check(p.start(icon,121,owner)==Policy.DENY,"duplicate visible snapshot");
+            state.update(NONE,SYSTEM_UI,130);
+            check(p.start(icon,131,owner)==Policy.DENY,"duplicate after collapse");
+            state.update(NONE,SYSTEM_UI,owner,4000);
+            check(p.start(icon,200000)==Policy.FROM_TOOL,"long-lived panel, no work attribution");
+            state.update(NONE,SYSTEM_UI,200001);
+            state.update(NONE,SYSTEM_UI,owner,200002);
+            state.update(NONE,SYSTEM_UI,200003);
+            check(p.start(icon,200352)==Policy.FROM_TOOL,"launch just after closing");
+            state.update(NONE,SYSTEM_UI,owner,201000);
+            state.update(NONE,SYSTEM_UI,201001);
+            state.update(NONE,SYSTEM_UI,201300);
+            check(p.start(icon,201351,owner)==Policy.DENY,"collapse grace not renewable");
+            state.update(NONE,SYSTEM_UI,owner,202000);
+            state.interactive(false);
+            state.interactive(true);
+            state.update(NONE,SYSTEM_UI,owner,202001);
+            check(p.start(icon,202002,owner)==Policy.DENY,"screen lock");
+            state.update(NONE,SYSTEM_UI,202003);
+            state.update(NONE,SYSTEM_UI,owner,202004);
+            p.foreground("org.example.app");
+            p.foreground(SOURCE);
+            check(p.start(icon,202005,owner)==Policy.DENY,"foreground switch");
+            state.update(NONE,SYSTEM_UI,ToolPanel.AMBIGUOUS,203000);
+            state.update(NONE,SYSTEM_UI,owner,203001);
+            check(p.start(icon,203002,owner)==Policy.DENY,"panel overlap");
+            state.update(NONE,SYSTEM_UI,203003);
+            state.update(NONE,SYSTEM_UI,owner,203004);
+            state.reset();
+            check(p.start(icon,203005,owner)==Policy.DENY,"observer reset");
+            state.update(NONE,SYSTEM_UI,owner,204000);
+            race(p,icon,204001,owner,Policy.FROM_TOOL);
+        }
+    }
+    private static void toolDecisions() {
+        ShadeState state=new ShadeState();
+        Policy p=new Policy(Set.of(),HOME,new Rules(),state);
+        p.foreground(SOURCE);
+        state.interactive(true);
+        Policy.Request icon=direct(SOURCE,WX,MAIN), link=link(SOURCE,WX);
+        int id=p.start(link,100);
+        state.update(NONE,SYSTEM_UI,GAMES,101);
+        check(id>0 && p.start(icon,102)==Policy.DENY && p.waiting(id,103),"pending prompt");
+        check(p.answer(id,false,104) && p.start(icon,105)==Policy.DENY,"keep blocking");
+        check(p.start(icon,106,GAMES)==Policy.FROM_TOOL,"known panel after refusal");
+        state.update(NONE,SYSTEM_UI,107);
+        id=p.start(link,110);
+        state.update(NONE,SYSTEM_UI,GAMES,111);
+        check(id>0 && p.start(icon,112,GAMES)==Policy.FROM_TOOL && !p.waiting(id,113),"clear stale prompt");
+        state.update(NONE,SYSTEM_UI,114);
+        id=p.start(link,115);
+        check(p.answer(id,true,116),"armed grant");
+        state.update(BANNER,SYSTEM_UI,GAMES,117);
+        check(p.start(icon,118)>0,"unattributed different request must still prompt");
+        check(p.start(icon,119,GAMES)==Policy.FROM_TOOL,"attributed panel with banner");
+        check(p.start(link,120,SYSTEM_UI)>0,"no leftover grant or banner pass");
+        state.update(NONE,SYSTEM_UI,121);
+        state.update(BANNER,SYSTEM_UI,SIDEBAR,122);
+        check(p.start(icon,123,SYSTEM_UI)==Policy.FROM_BANNER,"notification attribution");
+        check(p.start(icon,124,SIDEBAR)>0,"no leftover panel pass");
+        state.update(NONE,SYSTEM_UI,125);
+        p.foreground(null);
+        p.foreground(SOURCE);
+        id=p.start(link,126);
+        check(id>0 && p.answer(id,true,127),"second grant");
+        state.update(NONE,SYSTEM_UI,SIDEBAR,128);
+        check(p.start(icon,129,SIDEBAR)==Policy.FROM_TOOL && p.start(link,130)>0,"clear stale grant");
+    }
     public static void main(String[] args) throws Exception {
         sequences();
         scope();
@@ -339,6 +471,9 @@ public final class RedirectTest {
         windows();
         notificationShade();
         banners();
-        System.out.println("PASS "+count+" cross-app and notification checks, one pass each for 80 shade and 80 banner attempts");
+        toolWindows();
+        toolLaunches();
+        toolDecisions();
+        System.out.println("PASS "+count+" cross-app and system surface checks, one pass per 80 concurrent attempts per surface");
     }
 }

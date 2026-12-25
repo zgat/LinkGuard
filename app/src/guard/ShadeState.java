@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-LinkGuard-Noncommercial-NoClaude-1.0
 package guard;
 
-/** A notification can launch on either side of the window disappearing. */
+/** A system shortcut can launch on either side of the window disappearing. */
 final class ShadeState {
     static final long COLLAPSE_MS = 350L;
     static final long BANNER_FALLBACK_MS = 10000L;
     // Ordered by precedence when several System UI windows overlap.
-    enum Surface { NONE, AUXILIARY, BANNER, PANEL }
+    enum Surface { NONE, AUXILIARY, BANNER, PANEL, TOOL }
 
     // Match the system owner and type, never an app-controlled window title.
     static final class Filter {
@@ -45,16 +45,21 @@ final class ShadeState {
         }
     }
     private boolean interactive, visible, armed, available;
+    private final ToolPanel tools = new ToolPanel();
     private Surface last=Surface.NONE;
     private int ownerUid;
     private long shownAt, deadline;
 
     synchronized void interactive(boolean value) {
         interactive = value;
-        if (!value) armed = false;
+        if (!value) cancel();
     }
-    synchronized void update(Surface surface,int uid,long now) {
+    void update(Surface surface,int uid,long now) {
+        update(surface,uid,ToolPanel.NONE,now);
+    }
+    synchronized void update(Surface surface,int uid,int toolUid,long now) {
         available = true;
+        tools.update(toolUid,interactive,now);
         ownerUid = uid;
         if (surface==Surface.NONE) {
             if (visible) deadline = now + COLLAPSE_MS;
@@ -71,8 +76,15 @@ final class ShadeState {
         last = surface;
     }
     synchronized boolean available() { return available; }
-    synchronized void cancel() { armed = false; }
-    synchronized Surface consume(long now,int workUid,boolean allowBanners,boolean followUp) {
+    synchronized void cancel() {
+        armed = false;
+        tools.cancel();
+    }
+    synchronized Surface consume(long now,int workUid,boolean allowBanners,boolean followUp,boolean shortcut) {
+        if (tools.consume(now,workUid,shortcut,followUp)) {
+            armed=false;
+            return Surface.TOOL;
+        }
         if (!armed || now<shownAt || (!visible && now>=deadline)) return Surface.NONE;
         if (last!=Surface.PANEL) {
             if (!allowBanners) return Surface.NONE;
@@ -82,11 +94,12 @@ final class ShadeState {
             if (workUid<0 && (last==Surface.AUXILIARY || followUp
                     || now-shownAt>=BANNER_FALLBACK_MS)) return Surface.NONE;
         }
-        armed = false;
+        cancel();
         return last;
     }
     synchronized void reset() {
         armed = visible = available = false;
+        tools.reset();
         last = Surface.NONE;
         deadline = shownAt = 0;
     }
